@@ -1,0 +1,19 @@
+*.uvguix.*
+/【正点原子】探索者STM32F407开发板V3 资料盘(A盘)/
+
+# Keil 编译产物，不提交
+Objects/
+Listings/
+DebugConfig/
+RTE/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.map
+*.dep
+*.lnp
+*.iex
+*.uvoptx

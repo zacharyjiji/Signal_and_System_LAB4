@@ -1,0 +1,4 @@
+# 自动检测文本文件，并统一在仓库中存储为 LF
+* text=auto
+
+* text=auto eol=lf
