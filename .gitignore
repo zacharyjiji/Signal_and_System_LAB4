@@ -1,5 +1,6 @@
 *.uvguix.*
 /【正点原子】探索者STM32F407开发板V3 资料盘(A盘)/
+/keil/
 
 # Keil 编译产物，不提交
 Objects/
