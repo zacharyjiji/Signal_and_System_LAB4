@@ -5,15 +5,17 @@
  *
  * @details
  * 数据通路：
- *   ES8388 ADC -> I2S2ext 接收 DMA -> 软件队列 -> I2S2 发送 DMA -> ES8388 DAC -> 耳机。
+ *   ES8388 ADC -> I2S2ext 接收 DMA -> 软件队列 -> 机器人变声
+ *   -> I2S2 发送 DMA -> ES8388 DAC -> 耳机。
  *
- * 本模块不执行变声、SD 卡录音或文件播放，只用于实现采集与播放同时运行。
+ * 本模块负责硬件音频 I/O 和队列调度，具体变声算法位于 audio_voice_robot.c。
  ****************************************************************************************************
  */
 
 #include "string.h"
 
 #include "./APP/audio_full_duplex.h"
+#include "./APP/audio_voice_robot.h"
 #include "./BSP/ES8388/es8388.h"
 #include "./BSP/I2S/i2s.h"
 
@@ -21,6 +23,7 @@
 #define AUDIO_SAMPLE_RATE_HZ       44100U
 #define AUDIO_BLOCK_BYTES          1024U
 #define AUDIO_QUEUE_DEPTH          3U
+#define AUDIO_CHANNEL_COUNT        2U
 
 /* 默认关闭扬声器，因为麦克风直接送到扬声器时容易产生啸叫。 */
 #define AUDIO_HEADPHONE_VOLUME     25U
@@ -41,6 +44,7 @@ static audio_block_t s_audio_queue[AUDIO_QUEUE_DEPTH];
 
 static volatile uint8_t s_queue_read_index;
 static volatile uint8_t s_queue_write_index;
+static audio_voice_robot_t s_robot_effect;
 
 /**
  * @brief  将一个接收完成的数据块写入单生产者/单消费者队列。
@@ -113,7 +117,16 @@ static void audio_full_duplex_tx_callback(void)
         completed_buffer = s_tx_dma_buffer[1].bytes;
     }
 
-    if (audio_queue_read(completed_buffer) != 0U)
+    if (audio_queue_read(completed_buffer) == 0U)
+    {
+        audio_voice_robot_process(
+            &s_robot_effect,
+            (const int16_t *)completed_buffer,
+            (int16_t *)completed_buffer,
+            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
+            AUDIO_CHANNEL_COUNT);
+    }
+    else
     {
         memset(completed_buffer, 0, AUDIO_BLOCK_BYTES);
     }
@@ -129,6 +142,7 @@ void audio_full_duplex_init(void)
     memset(s_audio_queue, 0, sizeof(s_audio_queue));
     s_queue_read_index = 0U;
     s_queue_write_index = 0U;
+    audio_voice_robot_init(&s_robot_effect, AUDIO_SAMPLE_RATE_HZ);
 
     /*
      * ADC 将麦克风信号转换为 PCM，DAC 再将 PCM 转换为模拟音频输出。
