@@ -337,9 +337,9 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls></MiscControls>
-              <Define>USE_HAL_DRIVER,STM32F407xx</Define>
+            <Define>USE_HAL_DRIVER,STM32F407xx,ARM_MATH_DSP,ARM_MATH_MATRIX_CHECK,ARM_MATH_ROUNDING</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\User;..\..\Drivers;..\..\Drivers\CMSIS\Device\ST\STM32F4xx\Include;..\..\Drivers\CMSIS\Include;..\..\Drivers\STM32F4xx_HAL_Driver\Inc;..\..\Middlewares</IncludePath>
+            <IncludePath>..\..\User;..\..\Drivers;..\..\Drivers\CMSIS\Device\ST\STM32F4xx\Include;..\..\Drivers\CMSIS\Include;..\..\Drivers\CMSIS\DSP\Include;..\..\Drivers\STM32F4xx_HAL_Driver\Inc;..\..\Middlewares</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -417,6 +417,16 @@
               <FileName>audio_full_duplex.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_full_duplex.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_voice_denoise.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_voice_denoise.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_voice_filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_voice_filter.c</FilePath>
             </File>
             <File>
               <FileName>audio_voice_robot.c</FileName>
@@ -497,6 +507,16 @@
               <FileName>stm32f4xx_hal_i2s_ex.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\STM32F4xx_HAL_Driver\Src\stm32f4xx_hal_i2s_ex.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Drivers/CMSIS/DSP</GroupName>
+          <Files>
+            <File>
+              <FileName>arm_cortexM4lf_math.lib</FileName>
+              <FileType>4</FileType>
+              <FilePath>..\..\Drivers\CMSIS\Lib\ARM\arm_cortexM4lf_math.lib</FilePath>
             </File>
           </Files>
         </Group>

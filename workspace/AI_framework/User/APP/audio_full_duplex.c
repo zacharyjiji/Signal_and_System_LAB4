@@ -5,16 +5,18 @@
  *
  * @details
  * 数据通路：
- *   ES8388 ADC -> I2S2ext 接收 DMA -> 软件队列 -> 机器人变声
+ *   ES8388 ADC -> I2S2ext 接收 DMA -> 软件队列 -> 自适应频谱降噪
  *   -> I2S2 发送 DMA -> ES8388 DAC -> 耳机。
  *
- * 本模块负责硬件音频 I/O 和队列调度，具体变声算法位于 audio_voice_robot.c。
+ * 当前测试版本关闭固定滤波和机器人变声，只启用自适应频谱降噪。
  ****************************************************************************************************
  */
 
 #include "string.h"
 
 #include "./APP/audio_full_duplex.h"
+#include "./APP/audio_voice_denoise.h"
+#include "./APP/audio_voice_filter.h"
 #include "./APP/audio_voice_robot.h"
 #include "./BSP/ES8388/es8388.h"
 #include "./BSP/I2S/i2s.h"
@@ -44,6 +46,8 @@ static audio_block_t s_audio_queue[AUDIO_QUEUE_DEPTH];
 
 static volatile uint8_t s_queue_read_index;
 static volatile uint8_t s_queue_write_index;
+static audio_voice_denoise_t s_voice_denoise;
+static audio_voice_filter_t s_voice_filter;
 static audio_voice_robot_t s_robot_effect;
 
 /**
@@ -119,12 +123,30 @@ static void audio_full_duplex_tx_callback(void)
 
     if (audio_queue_read(completed_buffer) == 0U)
     {
-        audio_voice_robot_process(
-            &s_robot_effect,
+        audio_voice_denoise_process(
+            &s_voice_denoise,
             (const int16_t *)completed_buffer,
             (int16_t *)completed_buffer,
-            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
-            AUDIO_CHANNEL_COUNT);
+            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
+
+        /*
+         * 当前只测试频谱降噪，固定滤波暂时关闭。
+         * audio_voice_filter_process(
+         *     &s_voice_filter,
+         *     (const int16_t *)completed_buffer,
+         *     (int16_t *)completed_buffer,
+         *     AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
+         */
+
+        /*
+         * 当前只测试频谱降噪，机器人变声暂时关闭。
+         * audio_voice_robot_process(
+         *     &s_robot_effect,
+         *     (const int16_t *)completed_buffer,
+         *     (int16_t *)completed_buffer,
+         *     AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
+         *     AUDIO_CHANNEL_COUNT);
+         */
     }
     else
     {
@@ -142,6 +164,11 @@ void audio_full_duplex_init(void)
     memset(s_audio_queue, 0, sizeof(s_audio_queue));
     s_queue_read_index = 0U;
     s_queue_write_index = 0U;
+    audio_voice_denoise_init(&s_voice_denoise, AUDIO_CHANNEL_COUNT);
+    audio_voice_filter_init(
+        &s_voice_filter,
+        AUDIO_SAMPLE_RATE_HZ,
+        AUDIO_CHANNEL_COUNT);
     audio_voice_robot_init(&s_robot_effect, AUDIO_SAMPLE_RATE_HZ);
 
     /*
