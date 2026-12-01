@@ -22,7 +22,7 @@
 #define AUDIO_DENOISE_NOISE_RISE        0.002f
 #define AUDIO_DENOISE_PRIOR_WEIGHT      0.98f
 #define AUDIO_DENOISE_GAIN_SMOOTH       0.65f
-#define AUDIO_DENOISE_GAIN_FLOOR        0.18f
+#define AUDIO_DENOISE_GAIN_FLOOR        0.08f
 
 /**
  * @brief  计算单个频点的自适应增益。

@@ -131,22 +131,23 @@ static void audio_full_duplex_tx_callback(void)
 
         /*
          * 当前只测试频谱降噪，固定滤波暂时关闭。
-         * audio_voice_filter_process(
-         *     &s_voice_filter,
-         *     (const int16_t *)completed_buffer,
-         *     (int16_t *)completed_buffer,
-         *     AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
-         */
+        
+        audio_voice_filter_process(
+            &s_voice_filter,
+            (const int16_t *)completed_buffer,
+            (int16_t *)completed_buffer,
+            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
+        */
 
         /*
-         * 当前只测试频谱降噪，机器人变声暂时关闭。
-         * audio_voice_robot_process(
-         *     &s_robot_effect,
-         *     (const int16_t *)completed_buffer,
-         *     (int16_t *)completed_buffer,
-         *     AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
-         *     AUDIO_CHANNEL_COUNT);
-         */
+         *当前只测试频谱降噪，机器人变声暂时关闭。
+        audio_voice_robot_process(
+            &s_robot_effect,
+            (const int16_t *)completed_buffer,
+            (int16_t *)completed_buffer,
+            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
+            AUDIO_CHANNEL_COUNT);
+        */
     }
     else
     {
@@ -178,8 +179,8 @@ void audio_full_duplex_init(void)
     (void)es8388_init();
     es8388_adda_cfg(1, 1);                      /* 同时打开 DAC 和 ADC。 */
     es8388_input_cfg(0);                        /* 选择麦克风输入通道。 */
-    es8388_mic_gain(8);                         /* 使用最大麦克风 PGA 增益。 */
-    es8388_alc_ctrl(3, 4, 4);                   /* 打开自动电平控制。 */
+    es8388_mic_gain(6);                         /* 使用最大麦克风 PGA 增益。                        这个太高了会放大噪音，我调低了 8-->6 */
+    es8388_alc_ctrl(0, 0, 0);                   /* 打开自动电平控制。                               这个我不懂但是我归零了(3, 4, 4) --> (0, 0, 0) */
     es8388_output_cfg(1, 1);                    /* 打开两个 DAC 输出通道。 */
     es8388_hpvol_set(AUDIO_HEADPHONE_VOLUME);
     es8388_spkvol_set(AUDIO_SPEAKER_VOLUME);
