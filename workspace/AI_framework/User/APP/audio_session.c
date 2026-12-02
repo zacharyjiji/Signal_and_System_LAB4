@@ -24,8 +24,8 @@ typedef enum
 static audio_storage_t s_storage;
 static audio_session_state_t s_state;
 static uint8_t s_live_denoise_enabled;
-static uint8_t s_live_robot_enabled;
-static uint8_t s_recording_robot_enabled;
+static uint8_t s_live_voice_effect_enabled;
+static uint8_t s_recording_voice_effect_enabled;
 static uint8_t s_playback_file_done;
 static uint8_t s_capture_block[AUDIO_STORAGE_BLOCK_BYTES];
 
@@ -75,7 +75,7 @@ static uint8_t audio_session_start_recording(uint32_t now_ms)
     }
 
     audio_session_stop_playback(now_ms);
-    s_recording_robot_enabled = s_live_robot_enabled;
+    s_recording_voice_effect_enabled = s_live_voice_effect_enabled;
     audio_full_duplex_capture_start();
 
     if (!audio_storage_record_start(&s_storage))
@@ -112,7 +112,7 @@ static void audio_session_stop_recording(uint32_t now_ms)
 
     if (failed
         || !audio_storage_process_start(&s_storage,
-                                        s_recording_robot_enabled))
+                                        s_recording_voice_effect_enabled))
     {
         s_state = AUDIO_SESSION_LIVE;
         audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
@@ -127,12 +127,13 @@ void audio_session_init(uint32_t now_ms)
 {
     s_state = AUDIO_SESSION_LIVE;
     s_live_denoise_enabled = 1U;
-    s_live_robot_enabled = 0U;
-    s_recording_robot_enabled = 0U;
+    s_live_voice_effect_enabled = 0U;
+    s_recording_voice_effect_enabled = 0U;
     s_playback_file_done = 0U;
 
     audio_full_duplex_set_realtime_denoise(s_live_denoise_enabled);
-    audio_full_duplex_set_realtime_robot(s_live_robot_enabled);
+    audio_full_duplex_set_realtime_voice_effect(
+        s_live_voice_effect_enabled);
     audio_status_indicator_init(now_ms);
 
     if (!audio_storage_init(&s_storage))
@@ -150,10 +151,11 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
         return;
     }
 
-    if (event == AUDIO_CONTROL_EVENT_ROBOT_SHORT)
+    if (event == AUDIO_CONTROL_EVENT_VOICE_EFFECT_SHORT)
     {
-        s_live_robot_enabled = !s_live_robot_enabled;
-        audio_full_duplex_set_realtime_robot(s_live_robot_enabled);
+        s_live_voice_effect_enabled = !s_live_voice_effect_enabled;
+        audio_full_duplex_set_realtime_voice_effect(
+            s_live_voice_effect_enabled);
         return;
     }
 

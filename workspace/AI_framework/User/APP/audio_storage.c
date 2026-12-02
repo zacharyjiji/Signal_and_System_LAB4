@@ -5,7 +5,7 @@
  *
  * @details
  * 文件操作全部在非中断上下文执行。录音过程中先写入原始临时文件；停止录音后执行离线降噪，
- * 并根据配置决定是否加入机器人变声，最后生成两个正式文件。
+ * 并根据配置决定是否加入小黄人变声，最后生成两个正式文件。
  ****************************************************************************************************
  */
 
@@ -238,7 +238,7 @@ uint8_t audio_storage_record_stop(audio_storage_t *storage)
 }
 
 uint8_t audio_storage_process_start(audio_storage_t *storage,
-                                    uint8_t apply_robot)
+                                    uint8_t apply_voice_effect)
 {
     FRESULT result;
     uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
@@ -289,7 +289,7 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
                         AUDIO_STORAGE_SAMPLE_RATE,
                         AUDIO_STORAGE_CHANNELS,
                         1U,
-                        apply_robot);
+                        apply_voice_effect);
 
     storage->pending_output_valid = 0U;
     storage->first_process_output = 1U;

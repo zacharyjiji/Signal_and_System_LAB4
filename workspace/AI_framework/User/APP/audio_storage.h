@@ -82,9 +82,9 @@ uint8_t audio_storage_record_write(audio_storage_t *storage,
 /** @brief 修正 WAV 头并关闭原始录音临时文件。 */
 uint8_t audio_storage_record_stop(audio_storage_t *storage);
 
-/** @brief 开始离线处理：降噪恒开，机器人变声由参数指定。 */
+/** @brief 开始离线处理：降噪恒开，小黄人变声由参数指定。 */
 uint8_t audio_storage_process_start(audio_storage_t *storage,
-                                    uint8_t apply_robot);
+                                    uint8_t apply_voice_effect);
 
 /** @brief 每次处理一个音频块；返回继续、完成或错误。 */
 audio_storage_process_result_t audio_storage_process_step(

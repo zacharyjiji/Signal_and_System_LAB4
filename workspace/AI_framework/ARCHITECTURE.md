@@ -57,7 +57,7 @@ main
    -> audio_full_duplex
       -> audio_pipeline
          -> audio_voice_denoise
-         -> audio_voice_robot
+         -> audio_voice_minion
       -> BSP: ES8388 / I2S
 
 audio_voice_denoise
@@ -66,8 +66,8 @@ audio_voice_denoise
 audio_voice_filter
 -> 标准 C 整数/浮点运算
 
-audio_voice_robot
--> 标准 C 整数运算
+audio_voice_minion
+-> 标准 C 整数与浮点运算
 ```
 
 依赖必须保持单向：
@@ -100,22 +100,31 @@ void audio_voice_filter_process(audio_voice_filter_t *filter,
 
 当前固定滤波调用已注释，保留供后续恢复。
 
-### 5.2 机器人变声
+### 5.2 小黄人变声
 
 ```c
-void audio_voice_robot_init(audio_voice_robot_t *effect,
-                            uint32_t sample_rate);
+void audio_voice_minion_init(audio_voice_minion_t *effect,
+                             uint32_t sample_rate,
+                             uint8_t channels);
 
-void audio_voice_robot_process(audio_voice_robot_t *effect,
+void audio_voice_minion_reset(audio_voice_minion_t *effect);
+
+void audio_voice_minion_process(audio_voice_minion_t *effect,
                                const int16_t *input,
                                int16_t *output,
                                uint32_t frame_count,
                                uint8_t channels);
 ```
 
-处理内容为 30 Hz 环形调制，使用 64 点 Q15 正弦表和连续整数相位。
+处理内容：
 
-当前机器人处理调用已注释，保留供后续恢复。
+- 每个声道 2048 帧环形缓冲
+- 两个相差 384 帧的读取头
+- 以 4/3 比例和 16.16 定点位置执行线性插值
+- 互补 Hann 窗交叉淡化
+- 180 Hz 高通、2.5 kHz 峰值提升和 8 kHz 低通
+
+原 `audio_voice_robot.c/h` 保留用于算法对照，但活动管线已注释其调用，不再处理音频。
 
 ### 5.3 自适应频谱降噪
 
@@ -142,7 +151,7 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 ### 5.4 实时音频管线
 
-`audio_pipeline.c/h` 只负责按“降噪 -> 机器人变声”的顺序执行，并保存两个算法开关。
+`audio_pipeline.c/h` 只负责按“降噪 -> 小黄人变声”的顺序执行，并保存两个算法开关。变声从关闭切到开启时会重置变调历史，避免使用停用期间的旧采样。
 
 ### 5.5 按键与会话
 
@@ -245,7 +254,7 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 当前文件语义：
 
 - `AUDIO_RAW.wav` 保存原始 PCM。
-- `AUDIO_ADVANCED.wav` 保存离线降噪后的 PCM，并按录音开始时的机器人开关状态决定是否加入变声。
+- `AUDIO_ADVANCED.wav` 保存离线降噪后的 PCM，并按录音开始时的小黄人开关状态决定是否加入变声。
 - 两个最终文件在同一录音会话成功后一起替换。
 
 ### 6.5 复位按钮
@@ -362,4 +371,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=43276，RO-data=295760，RW-data=64，ZI-data=74512。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47136，RO-data=295952，RW-data=64，ZI-data=94336。

@@ -454,6 +454,11 @@
               <FilePath>..\..\User\APP\audio_voice_filter.c</FilePath>
             </File>
             <File>
+              <FileName>audio_voice_minion.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_voice_minion.c</FilePath>
+            </File>
+            <File>
               <FileName>audio_voice_robot.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_voice_robot.c</FilePath>

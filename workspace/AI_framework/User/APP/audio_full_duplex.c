@@ -55,7 +55,7 @@ static volatile uint8_t s_playback_write_index;
 static volatile uint8_t s_capture_enabled;
 static volatile uint8_t s_playback_enabled;
 static volatile uint8_t s_requested_denoise;
-static volatile uint8_t s_requested_robot;
+static volatile uint8_t s_requested_voice_effect;
 static audio_pipeline_t s_pipeline;
 
 /**
@@ -187,9 +187,11 @@ static void audio_full_duplex_tx_callback(void)
         audio_pipeline_set_denoise(&s_pipeline, s_requested_denoise);
     }
 
-    if (s_pipeline.robot_enabled != s_requested_robot)
+    if (s_pipeline.voice_effect_enabled != s_requested_voice_effect)
     {
-        audio_pipeline_set_robot(&s_pipeline, s_requested_robot);
+        audio_pipeline_set_voice_effect(
+            &s_pipeline,
+            s_requested_voice_effect);
     }
 
     if (audio_queue_read(completed_buffer) == 0U)
@@ -226,7 +228,7 @@ void audio_full_duplex_init(void)
     s_capture_enabled = 0U;
     s_playback_enabled = 0U;
     s_requested_denoise = 1U;
-    s_requested_robot = 0U;
+    s_requested_voice_effect = 0U;
     audio_pipeline_init(
         &s_pipeline,
         AUDIO_SAMPLE_RATE_HZ,
@@ -285,9 +287,9 @@ void audio_full_duplex_set_realtime_denoise(uint8_t enabled)
     s_requested_denoise = enabled ? 1U : 0U;
 }
 
-void audio_full_duplex_set_realtime_robot(uint8_t enabled)
+void audio_full_duplex_set_realtime_voice_effect(uint8_t enabled)
 {
-    s_requested_robot = enabled ? 1U : 0U;
+    s_requested_voice_effect = enabled ? 1U : 0U;
 }
 
 void audio_full_duplex_capture_start(void)
