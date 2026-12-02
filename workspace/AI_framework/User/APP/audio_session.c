@@ -10,7 +10,8 @@
 #include "./APP/audio_status_indicator.h"
 #include "./APP/audio_storage.h"
 
-#define AUDIO_SESSION_RECORD_BLOCKS_PER_TASK  2U
+#define AUDIO_SESSION_RECORD_BLOCKS_PER_TASK  3U
+#define AUDIO_RECORD_MAX_DURATION_MS          60000U
 
 typedef enum
 {
@@ -26,10 +27,11 @@ static audio_session_state_t s_state;
 static uint8_t s_live_denoise_enabled;
 static uint8_t s_live_robot_enabled;
 static uint8_t s_recording_robot_enabled;
+static uint32_t s_record_start_ms;
 static uint8_t s_playback_file_done;
 static uint8_t s_capture_block[AUDIO_STORAGE_BLOCK_BYTES];
 
-static void audio_session_stop_playback(uint32_t now_ms)
+static uint8_t audio_session_stop_playback(uint32_t now_ms)
 {
     if (s_state == AUDIO_SESSION_PLAY_RAW
         || s_state == AUDIO_SESSION_PLAY_ADVANCED)
@@ -39,7 +41,10 @@ static void audio_session_stop_playback(uint32_t now_ms)
         s_state = AUDIO_SESSION_LIVE;
         s_playback_file_done = 0U;
         audio_status_indicator_set(AUDIO_STATUS_IDLE, now_ms);
+        return 1U;
     }
+
+    return 0U;
 }
 
 static uint8_t audio_session_start_playback(audio_storage_file_t file,
@@ -51,7 +56,7 @@ static uint8_t audio_session_start_playback(audio_storage_file_t file,
         return 0U;
     }
 
-    audio_session_stop_playback(now_ms);
+    (void)audio_session_stop_playback(now_ms);
 
     if (!audio_storage_playback_start(&s_storage, file))
     {
@@ -74,23 +79,26 @@ static uint8_t audio_session_start_recording(uint32_t now_ms)
         return 0U;
     }
 
-    audio_session_stop_playback(now_ms);
+    (void)audio_session_stop_playback(now_ms);
     s_recording_robot_enabled = s_live_robot_enabled;
-    audio_full_duplex_capture_start();
 
     if (!audio_storage_record_start(&s_storage))
     {
-        audio_full_duplex_capture_stop();
         audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
         return 0U;
     }
 
+    /*
+     * 文件已创建并写好 WAV 占位头后再启动采集，避免 f_open() 的启动延迟占用录音队列。
+     */
+    audio_full_duplex_capture_start();
+    s_record_start_ms = now_ms;
     s_state = AUDIO_SESSION_RECORDING;
     audio_status_indicator_set(AUDIO_STATUS_RECORDING, now_ms);
     return 1U;
 }
 
-static void audio_session_stop_recording(uint32_t now_ms)
+static uint8_t audio_session_stop_recording(uint32_t now_ms)
 {
     uint8_t failed = 0U;
 
@@ -116,11 +124,12 @@ static void audio_session_stop_recording(uint32_t now_ms)
     {
         s_state = AUDIO_SESSION_LIVE;
         audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
-        return;
+        return 0U;
     }
 
     s_state = AUDIO_SESSION_PROCESSING;
     audio_status_indicator_set(AUDIO_STATUS_PROCESSING, now_ms);
+    return 1U;
 }
 
 void audio_session_init(uint32_t now_ms)
@@ -129,6 +138,7 @@ void audio_session_init(uint32_t now_ms)
     s_live_denoise_enabled = 1U;
     s_live_robot_enabled = 0U;
     s_recording_robot_enabled = 0U;
+    s_record_start_ms = 0U;
     s_playback_file_done = 0U;
 
     audio_full_duplex_set_realtime_denoise(s_live_denoise_enabled);
@@ -147,6 +157,7 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         s_live_denoise_enabled = !s_live_denoise_enabled;
         audio_full_duplex_set_realtime_denoise(s_live_denoise_enabled);
+        audio_full_duplex_prompt_request();
         return;
     }
 
@@ -154,6 +165,7 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         s_live_robot_enabled = !s_live_robot_enabled;
         audio_full_duplex_set_realtime_robot(s_live_robot_enabled);
+        audio_full_duplex_prompt_request();
         return;
     }
 
@@ -161,27 +173,39 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         if (s_state == AUDIO_SESSION_RECORDING)
         {
-            audio_session_stop_recording(now_ms);
+            if (audio_session_stop_recording(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         else if (s_state == AUDIO_SESSION_PLAY_RAW)
         {
-            audio_session_stop_playback(now_ms);
+            if (audio_session_stop_playback(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         else if (s_state == AUDIO_SESSION_PLAY_ADVANCED)
         {
-            (void)audio_session_start_playback(
-                AUDIO_STORAGE_FILE_RAW,
-                AUDIO_SESSION_PLAY_RAW,
-                now_ms);
+            if (audio_session_start_playback(
+                    AUDIO_STORAGE_FILE_RAW,
+                    AUDIO_SESSION_PLAY_RAW,
+                    now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         else if (s_state == AUDIO_SESSION_LIVE)
         {
             if (audio_storage_exists(&s_storage, AUDIO_STORAGE_FILE_RAW))
             {
-                (void)audio_session_start_playback(
-                    AUDIO_STORAGE_FILE_RAW,
-                    AUDIO_SESSION_PLAY_RAW,
-                    now_ms);
+                if (audio_session_start_playback(
+                        AUDIO_STORAGE_FILE_RAW,
+                        AUDIO_SESSION_PLAY_RAW,
+                        now_ms))
+                {
+                    audio_full_duplex_prompt_request();
+                }
             }
         }
         return;
@@ -191,7 +215,10 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         if (s_state == AUDIO_SESSION_LIVE)
         {
-            (void)audio_session_start_recording(now_ms);
+            if (audio_session_start_recording(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         return;
     }
@@ -200,15 +227,21 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         if (s_state == AUDIO_SESSION_PLAY_ADVANCED)
         {
-            audio_session_stop_playback(now_ms);
+            if (audio_session_stop_playback(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         else if (s_state != AUDIO_SESSION_RECORDING
                  && s_state != AUDIO_SESSION_PROCESSING)
         {
-            (void)audio_session_start_playback(
-                AUDIO_STORAGE_FILE_ADVANCED,
-                AUDIO_SESSION_PLAY_ADVANCED,
-                now_ms);
+            if (audio_session_start_playback(
+                    AUDIO_STORAGE_FILE_ADVANCED,
+                    AUDIO_SESSION_PLAY_ADVANCED,
+                    now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
     }
 }
@@ -221,6 +254,13 @@ void audio_session_task(uint32_t now_ms)
 
     if (s_state == AUDIO_SESSION_RECORDING)
     {
+        if ((uint32_t)(now_ms - s_record_start_ms)
+            >= AUDIO_RECORD_MAX_DURATION_MS)
+        {
+            (void)audio_session_stop_recording(now_ms);
+            return;
+        }
+
         for (record_blocks = 0U;
              record_blocks < AUDIO_SESSION_RECORD_BLOCKS_PER_TASK;
              record_blocks++)
@@ -238,6 +278,19 @@ void audio_session_task(uint32_t now_ms)
                 audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
                 break;
             }
+        }
+
+        /*
+         * 录音队列溢出意味着 PCM 时间已经缺失。不要继续生成最终录音文件，
+         * 而是关闭当前临时文件并让 DS1 显示错误状态。
+         */
+        if ((s_state == AUDIO_SESSION_RECORDING)
+            && audio_full_duplex_capture_overrun())
+        {
+            audio_full_duplex_capture_stop();
+            (void)audio_storage_record_stop(&s_storage);
+            s_state = AUDIO_SESSION_LIVE;
+            audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
         }
     }
     else if (s_state == AUDIO_SESSION_PROCESSING)
@@ -277,7 +330,7 @@ void audio_session_task(uint32_t now_ms)
             }
             else
             {
-                audio_session_stop_playback(now_ms);
+                (void)audio_session_stop_playback(now_ms);
                 audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
                 return;
             }
@@ -285,7 +338,7 @@ void audio_session_task(uint32_t now_ms)
 
         if (s_playback_file_done && audio_full_duplex_playback_empty())
         {
-            audio_session_stop_playback(now_ms);
+            (void)audio_session_stop_playback(now_ms);
         }
     }
 }

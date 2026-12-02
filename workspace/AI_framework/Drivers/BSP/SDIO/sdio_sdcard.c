@@ -144,18 +144,21 @@ uint8_t sd_read_disk(uint8_t *pbuf, uint32_t saddr, uint32_t cnt)
     uint32_t timeout = SD_TIMEOUT;
     long long lsector = saddr;
     
-    __disable_irq();                                                                       /* 关闭总中断(POLLING模式,严禁中断打断SDIO读写操作!!!) */
     sta = HAL_SD_ReadBlocks(&g_sdcard_handler, (uint8_t *)pbuf, lsector, cnt, SD_TIMEOUT); /* 多个sector的读操作 */
 
-    /* 等待SD卡读完 */
-    while (get_sd_card_state() != SD_TRANSFER_OK)
+    /*
+     * 保持全局中断开启，让 I2S DMA 在 SD 轮询期间继续搬运音频。
+     * 超时后必须退出等待，避免录音主循环因坏卡或通信异常永久阻塞。
+     */
+    while ((get_sd_card_state() != SD_TRANSFER_OK) && (timeout > 0U))
     {
-        if (timeout-- == 0)
-        {
-            sta = SD_TRANSFER_BUSY;
-        }
+        timeout--;
     }
-    __enable_irq(); /* 开启总中断 */
+
+    if (get_sd_card_state() != SD_TRANSFER_OK)
+    {
+        sta = SD_TRANSFER_BUSY;
+    }
     
     return sta;
 }
@@ -173,18 +176,21 @@ uint8_t sd_write_disk(uint8_t *pbuf, uint32_t saddr, uint32_t cnt)
     uint32_t timeout = SD_TIMEOUT;
     long long lsector = saddr;
     
-    __disable_irq();                                                                        /* 关闭总中断(POLLING模式,严禁中断打断SDIO读写操作!!!) */
     sta = HAL_SD_WriteBlocks(&g_sdcard_handler, (uint8_t *)pbuf, lsector, cnt, SD_TIMEOUT); /* 多个sector的写操作 */
 
-    /* 等待SD卡写完 */
-    while (get_sd_card_state() != SD_TRANSFER_OK)
+    /*
+     * 保持全局中断开启，让 I2S DMA 在 SD 轮询期间继续搬运音频。
+     * 超时后必须退出等待，避免录音主循环因坏卡或通信异常永久阻塞。
+     */
+    while ((get_sd_card_state() != SD_TRANSFER_OK) && (timeout > 0U))
     {
-        if (timeout-- == 0)
-        {
-            sta = SD_TRANSFER_BUSY;
-        }
+        timeout--;
     }
-    __enable_irq();     /* 开启总中断 */
+
+    if (get_sd_card_state() != SD_TRANSFER_OK)
+    {
+        sta = SD_TRANSFER_BUSY;
+    }
     
     return sta;
 }

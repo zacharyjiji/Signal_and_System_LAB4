@@ -32,6 +32,9 @@ void audio_full_duplex_capture_stop(void);
 /** @brief 从录音队列读取一块 1024 字节原始 PCM；返回 1 表示成功。 */
 uint8_t audio_full_duplex_capture_read(uint8_t *block);
 
+/** @brief 判断本次录音是否发生过采集队列溢出；返回 1 表示录音数据已不完整。 */
+uint8_t audio_full_duplex_capture_overrun(void);
+
 /** @brief 清空文件播放队列并切换发送源为 SD 文件。 */
 void audio_full_duplex_playback_start(void);
 
@@ -46,5 +49,8 @@ uint8_t audio_full_duplex_playback_full(void);
 
 /** @brief 判断文件播放队列是否为空；返回 1 表示已空。 */
 uint8_t audio_full_duplex_playback_empty(void);
+
+/** @brief 请求一次 100 ms 耳机提示音；只在下一个 TX 块边界启动。 */
+void audio_full_duplex_prompt_request(void);
 
 #endif

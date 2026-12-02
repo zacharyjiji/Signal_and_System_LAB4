@@ -25,14 +25,15 @@
 | `Projects/MDK-ARM` | Keil 工程配置 |
 | `Output` | 编译和链接生成物，不作为源码维护 |
 
-目前参与编译的板级驱动只有 `LED`、`ES8388`、`IIC`、`I2S`。`KEY`、`SDIO`、`FATFS` 等源码已经存在，但尚不在活动编译路径中。
+当前参与编译的板级与应用模块包括 `LED`、`KEY`、`ES8388`、`IIC`、`I2S`、`SDIO`、FATFS、CMSIS-DSP 和 `User/APP` 下的音频模块。
 
 ## 3. 当前运行链路
 
 ```text
 实时监听：
 板载 MIC -> ES8388 ADC -> I2S2ext RX DMA -> 实时队列
--> audio_pipeline -> I2S2 TX DMA -> ES8388 DAC -> PHONE
+-> audio_pipeline -> audio_prompt_tone -> I2S2 TX DMA
+-> ES8388 DAC -> PHONE
 
 录音：
 I2S RX DMA -> 原始录音队列 -> 主循环 -> FATFS
@@ -41,7 +42,7 @@ I2S RX DMA -> 原始录音队列 -> 主循环 -> FATFS
 
 回放：
 AUDIO_RAW/ADVANCED.wav -> FATFS -> 文件播放队列
--> I2S TX DMA -> ES8388 DAC -> PHONE
+-> audio_prompt_tone -> I2S TX DMA -> ES8388 DAC -> PHONE
 ```
 
 文件播放时关闭实时监听，其余状态保持实时监听。固定滤波模块保留但当前不参与处理链。DS0 为程序心跳，DS1 为录音/处理/错误状态灯。
@@ -144,11 +145,13 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 `audio_pipeline.c/h` 只负责按“降噪 -> 机器人变声”的顺序执行，并保存两个算法开关。
 
+`audio_prompt_tone.c/h` 在 TX 统一出口生成并混合 100 ms、1.5 kHz 提示音。提示音不进入 RX 原始录音，只有按键成功改变状态时才请求。
+
 ### 5.5 按键与会话
 
 `audio_control.c/h` 每 10 ms 扫描四个按键，产生短按/长按事件。
 
-`audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。
+`audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。录音文件成功创建后才启动采集；单次录音上限为 60 秒。提示音只在按键操作成功改变状态时请求。
 
 ### 5.6 SD 存储
 
@@ -230,7 +233,10 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 不在 DMA ISR 中调用 `f_read()`、`f_write()` 或 `f_sync()`。
 - ISR 只负责 PCM 块入队/出队。
 - FATFS 操作在 `main` 循环或独立低优先级处理阶段完成。
-- 录音写入使用固定深度队列；SD 写入失败会退出录音并点亮错误状态。
+- 录音写入使用 32 槽位固定队列，实际缓冲约 180 ms；每个 10 ms 主任务最多写 3 块。
+- SD 轮询接口不能被全局中断屏蔽包住，否则 I2S DMA 的 5.8 ms 音频块会因中断延迟而丢失。
+- 录音队列溢出、SD 写入失败或写卡超时都会退出本次录音并点亮错误状态，不发布已丢失 PCM 的文件。
+- 单次录音达到 60 秒时走正常停止流程；自动停止不触发按键提示音。
 - TX 音频来源由明确的实时监听/文件播放标志选择。
 - 不能在同一个 TX 回调中无规则地混合麦克风数据与文件数据。
 
@@ -362,4 +368,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=43276，RO-data=295760，RW-data=64，ZI-data=74512。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=43704，RO-data=295888，RW-data=72，ZI-data=90920。
