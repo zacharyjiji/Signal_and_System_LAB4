@@ -1,0 +1,534 @@
+/**
+ ****************************************************************************************************
+ * @file        audio_storage.c
+ * @brief       WAV 文件记录、离线处理和播放。
+ *
+ * @details
+ * 文件操作全部在非中断上下文执行。录音过程中先写入原始临时文件；停止录音后执行离线降噪，
+ * 并根据配置决定是否加入机器人变声，最后生成两个正式文件。
+ ****************************************************************************************************
+ */
+
+#include <string.h>
+
+#include "./APP/audio_storage.h"
+#include "./BSP/SDIO/sdio_sdcard.h"
+
+#define AUDIO_STORAGE_SAMPLE_RATE       44100U
+#define AUDIO_STORAGE_CHANNELS          2U
+#define AUDIO_STORAGE_BITS_PER_SAMPLE   16U
+#define AUDIO_STORAGE_WAV_HEADER_SIZE   44U
+
+#define AUDIO_RAW_FINAL                 "0:/AUDIO_RAW.wav"
+#define AUDIO_ADVANCED_FINAL            "0:/AUDIO_ADVANCED.wav"
+#define AUDIO_RAW_TEMP                  "0:/AUDIO_RAW_TMP.wav"
+#define AUDIO_ADVANCED_TEMP             "0:/AUDIO_ADVANCED_TMP.wav"
+
+static void audio_storage_put_u16(uint8_t *destination, uint16_t value)
+{
+    destination[0] = (uint8_t)(value & 0xFFU);
+    destination[1] = (uint8_t)((value >> 8) & 0xFFU);
+}
+
+static void audio_storage_put_u32(uint8_t *destination, uint32_t value)
+{
+    destination[0] = (uint8_t)(value & 0xFFU);
+    destination[1] = (uint8_t)((value >> 8) & 0xFFU);
+    destination[2] = (uint8_t)((value >> 16) & 0xFFU);
+    destination[3] = (uint8_t)((value >> 24) & 0xFFU);
+}
+
+static void audio_storage_make_wav_header(uint8_t *header, uint32_t data_bytes)
+{
+    const uint16_t block_align =
+        (uint16_t)(AUDIO_STORAGE_CHANNELS
+                   * (AUDIO_STORAGE_BITS_PER_SAMPLE / 8U));
+    const uint32_t byte_rate =
+        AUDIO_STORAGE_SAMPLE_RATE * (uint32_t)block_align;
+
+    memcpy(&header[0], "RIFF", 4U);
+    audio_storage_put_u32(&header[4], data_bytes + 36U);
+    memcpy(&header[8], "WAVE", 4U);
+    memcpy(&header[12], "fmt ", 4U);
+    audio_storage_put_u32(&header[16], 16U);
+    audio_storage_put_u16(&header[20], 1U);
+    audio_storage_put_u16(&header[22], AUDIO_STORAGE_CHANNELS);
+    audio_storage_put_u32(&header[24], AUDIO_STORAGE_SAMPLE_RATE);
+    audio_storage_put_u32(&header[28], byte_rate);
+    audio_storage_put_u16(&header[32], block_align);
+    audio_storage_put_u16(&header[34], AUDIO_STORAGE_BITS_PER_SAMPLE);
+    memcpy(&header[36], "data", 4U);
+    audio_storage_put_u32(&header[40], data_bytes);
+}
+
+static uint8_t audio_storage_file_exists(const char *path)
+{
+    FILINFO info;
+    return (f_stat(path, &info) == FR_OK && (info.fattrib & AM_DIR) == 0U)
+         ? 1U : 0U;
+}
+
+static FRESULT audio_storage_replace(const char *temporary, const char *final)
+{
+    FRESULT result;
+
+    if (audio_storage_file_exists(final))
+    {
+        result = f_unlink(final);
+        if (result != FR_OK)
+        {
+            return result;
+        }
+    }
+
+    return f_rename(temporary, final);
+}
+
+static audio_storage_process_result_t audio_storage_process_fail(
+    audio_storage_t *storage)
+{
+    (void)f_close(&storage->process_input);
+    (void)f_close(&storage->process_output);
+    storage->processing = 0U;
+    storage->pending_output_valid = 0U;
+    storage->first_process_output = 0U;
+    return AUDIO_STORAGE_PROCESS_ERROR;
+}
+
+uint8_t audio_storage_init(audio_storage_t *storage)
+{
+    FRESULT result;
+
+    memset(storage, 0, sizeof(audio_storage_t));
+    result = f_mount(&storage->fs, "0:", 1U);
+
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
+    storage->sd_ready = 1U;
+
+    /* 复位后清理上次未完成的临时文件。 */
+    (void)f_unlink(AUDIO_RAW_TEMP);
+    (void)f_unlink(AUDIO_ADVANCED_TEMP);
+
+    audio_storage_refresh(storage);
+    return 1U;
+}
+
+void audio_storage_refresh(audio_storage_t *storage)
+{
+    if (!storage->sd_ready)
+    {
+        storage->raw_exists = 0U;
+        storage->advanced_exists = 0U;
+        return;
+    }
+
+    storage->raw_exists = audio_storage_file_exists(AUDIO_RAW_FINAL);
+    storage->advanced_exists =
+        audio_storage_file_exists(AUDIO_ADVANCED_FINAL);
+}
+
+uint8_t audio_storage_is_ready(audio_storage_t *storage)
+{
+    return storage->sd_ready;
+}
+
+uint8_t audio_storage_exists(audio_storage_t *storage,
+                             audio_storage_file_t file)
+{
+    return (file == AUDIO_STORAGE_FILE_RAW)
+         ? storage->raw_exists : storage->advanced_exists;
+}
+
+uint8_t audio_storage_record_start(audio_storage_t *storage)
+{
+    FRESULT result;
+    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
+    UINT written;
+
+    if (!storage->sd_ready || storage->recording
+        || storage->processing || storage->playback_active)
+    {
+        return 0U;
+    }
+
+    result = f_open(&storage->record_file,
+                    AUDIO_RAW_TEMP,
+                    FA_CREATE_ALWAYS | FA_WRITE);
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
+    audio_storage_make_wav_header(header, 0U);
+    result = f_write(&storage->record_file,
+                     header,
+                     sizeof(header),
+                     &written);
+
+    if ((result != FR_OK) || (written != sizeof(header)))
+    {
+        (void)f_close(&storage->record_file);
+        return 0U;
+    }
+
+    storage->record_data_bytes = 0U;
+    storage->recording = 1U;
+    return 1U;
+}
+
+uint8_t audio_storage_record_write(audio_storage_t *storage,
+                                   const uint8_t *block)
+{
+    FRESULT result;
+    UINT written;
+
+    if (!storage->recording)
+    {
+        return 0U;
+    }
+
+    result = f_write(&storage->record_file,
+                     block,
+                     AUDIO_STORAGE_BLOCK_BYTES,
+                     &written);
+
+    if ((result != FR_OK) || (written != AUDIO_STORAGE_BLOCK_BYTES))
+    {
+        return 0U;
+    }
+
+    storage->record_data_bytes += AUDIO_STORAGE_BLOCK_BYTES;
+    return 1U;
+}
+
+uint8_t audio_storage_record_stop(audio_storage_t *storage)
+{
+    FRESULT result;
+    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
+    UINT written;
+
+    if (!storage->recording)
+    {
+        return 0U;
+    }
+
+    audio_storage_make_wav_header(header, storage->record_data_bytes);
+    result = f_lseek(&storage->record_file, 0U);
+
+    if (result == FR_OK)
+    {
+        result = f_write(&storage->record_file,
+                         header,
+                         sizeof(header),
+                         &written);
+    }
+
+    if (result == FR_OK)
+    {
+        result = f_sync(&storage->record_file);
+    }
+
+    (void)f_close(&storage->record_file);
+    storage->recording = 0U;
+    return (result == FR_OK) ? 1U : 0U;
+}
+
+uint8_t audio_storage_process_start(audio_storage_t *storage,
+                                    uint8_t apply_robot)
+{
+    FRESULT result;
+    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
+    UINT written;
+
+    if (!storage->sd_ready || storage->processing || storage->recording
+        || storage->playback_active)
+    {
+        return 0U;
+    }
+
+    result = f_open(&storage->process_input, AUDIO_RAW_TEMP, FA_READ);
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
+    result = f_lseek(&storage->process_input, AUDIO_STORAGE_WAV_HEADER_SIZE);
+    if (result != FR_OK)
+    {
+        (void)f_close(&storage->process_input);
+        return 0U;
+    }
+
+    result = f_open(&storage->process_output,
+                    AUDIO_ADVANCED_TEMP,
+                    FA_CREATE_ALWAYS | FA_WRITE);
+    if (result != FR_OK)
+    {
+        (void)f_close(&storage->process_input);
+        return 0U;
+    }
+
+    audio_storage_make_wav_header(header, 0U);
+    result = f_write(&storage->process_output,
+                     header,
+                     sizeof(header),
+                     &written);
+
+    if ((result != FR_OK) || (written != sizeof(header)))
+    {
+        (void)f_close(&storage->process_input);
+        (void)f_close(&storage->process_output);
+        return 0U;
+    }
+
+    audio_pipeline_init(&storage->offline_pipeline,
+                        AUDIO_STORAGE_SAMPLE_RATE,
+                        AUDIO_STORAGE_CHANNELS,
+                        1U,
+                        apply_robot);
+
+    storage->pending_output_valid = 0U;
+    storage->first_process_output = 1U;
+    storage->processed_data_bytes = 0U;
+    storage->processing = 1U;
+    return 1U;
+}
+
+audio_storage_process_result_t audio_storage_process_step(
+    audio_storage_t *storage)
+{
+    UINT bytes_read;
+    UINT written;
+    FRESULT result;
+    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
+
+    if (!storage->processing)
+    {
+        return AUDIO_STORAGE_PROCESS_ERROR;
+    }
+
+    result = f_read(&storage->process_input,
+                    storage->process_input_block,
+                    AUDIO_STORAGE_BLOCK_BYTES,
+                    &bytes_read);
+    if (result != FR_OK)
+    {
+        return audio_storage_process_fail(storage);
+    }
+
+    if (bytes_read == AUDIO_STORAGE_BLOCK_BYTES)
+    {
+        audio_pipeline_process(
+            &storage->offline_pipeline,
+            (const int16_t *)storage->process_input_block,
+            (int16_t *)storage->process_output_block,
+            AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS),
+            AUDIO_STORAGE_CHANNELS);
+
+        if (storage->first_process_output)
+        {
+            storage->first_process_output = 0U;
+            return AUDIO_STORAGE_PROCESS_BUSY;
+        }
+
+        if (!storage->pending_output_valid)
+        {
+            memcpy(storage->pending_output,
+                   storage->process_output_block,
+                   AUDIO_STORAGE_BLOCK_BYTES);
+            storage->pending_output_valid = 1U;
+            return AUDIO_STORAGE_PROCESS_BUSY;
+        }
+        else
+        {
+            result = f_write(&storage->process_output,
+                             storage->pending_output,
+                             AUDIO_STORAGE_BLOCK_BYTES,
+                             &written);
+            if ((result != FR_OK) || (written != AUDIO_STORAGE_BLOCK_BYTES))
+            {
+                return audio_storage_process_fail(storage);
+            }
+
+            storage->processed_data_bytes += AUDIO_STORAGE_BLOCK_BYTES;
+        }
+
+        memcpy(storage->pending_output,
+               storage->process_output_block,
+               AUDIO_STORAGE_BLOCK_BYTES);
+        return AUDIO_STORAGE_PROCESS_BUSY;
+    }
+
+    if (bytes_read != 0U)
+    {
+        return audio_storage_process_fail(storage);
+    }
+
+    if (!storage->pending_output_valid && storage->first_process_output)
+    {
+        return audio_storage_process_fail(storage);
+    }
+
+    memset(storage->process_input_block, 0, AUDIO_STORAGE_BLOCK_BYTES);
+    audio_pipeline_process(
+        &storage->offline_pipeline,
+        (const int16_t *)storage->process_input_block,
+        (int16_t *)storage->process_output_block,
+        AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS),
+        AUDIO_STORAGE_CHANNELS);
+
+    if (storage->pending_output_valid)
+    {
+        result = f_write(&storage->process_output,
+                         storage->pending_output,
+                         AUDIO_STORAGE_BLOCK_BYTES,
+                         &written);
+        if ((result != FR_OK) || (written != AUDIO_STORAGE_BLOCK_BYTES))
+        {
+            return audio_storage_process_fail(storage);
+        }
+
+        storage->processed_data_bytes += AUDIO_STORAGE_BLOCK_BYTES;
+    }
+
+    result = f_write(&storage->process_output,
+                     storage->process_output_block,
+                     AUDIO_STORAGE_BLOCK_BYTES,
+                     &written);
+    if ((result != FR_OK) || (written != AUDIO_STORAGE_BLOCK_BYTES))
+    {
+        return audio_storage_process_fail(storage);
+    }
+
+    storage->processed_data_bytes += AUDIO_STORAGE_BLOCK_BYTES;
+
+    audio_storage_make_wav_header(header, storage->processed_data_bytes);
+    result = f_lseek(&storage->process_output, 0U);
+    if (result == FR_OK)
+    {
+        result = f_write(&storage->process_output,
+                         header,
+                         sizeof(header),
+                         &written);
+    }
+    if (result == FR_OK)
+    {
+        result = f_sync(&storage->process_output);
+    }
+
+    (void)f_close(&storage->process_input);
+    (void)f_close(&storage->process_output);
+
+    if (result != FR_OK)
+    {
+        storage->processing = 0U;
+        return AUDIO_STORAGE_PROCESS_ERROR;
+    }
+
+    if ((audio_storage_replace(AUDIO_RAW_TEMP, AUDIO_RAW_FINAL) != FR_OK)
+        || (audio_storage_replace(AUDIO_ADVANCED_TEMP,
+                                  AUDIO_ADVANCED_FINAL) != FR_OK))
+    {
+        storage->processing = 0U;
+        return AUDIO_STORAGE_PROCESS_ERROR;
+    }
+
+    storage->processing = 0U;
+    storage->pending_output_valid = 0U;
+    storage->first_process_output = 0U;
+    audio_storage_refresh(storage);
+    return AUDIO_STORAGE_PROCESS_DONE;
+}
+
+uint8_t audio_storage_playback_start(audio_storage_t *storage,
+                                     audio_storage_file_t file)
+{
+    const char *path;
+    FSIZE_t size;
+    FRESULT result;
+
+    if (!storage->sd_ready || storage->recording || storage->processing
+        || storage->playback_active)
+    {
+        return 0U;
+    }
+
+    path = (file == AUDIO_STORAGE_FILE_RAW)
+         ? AUDIO_RAW_FINAL : AUDIO_ADVANCED_FINAL;
+
+    result = f_open(&storage->playback_file, path, FA_READ);
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
+    size = f_size(&storage->playback_file);
+    if (size <= AUDIO_STORAGE_WAV_HEADER_SIZE)
+    {
+        (void)f_close(&storage->playback_file);
+        return 0U;
+    }
+
+    result = f_lseek(&storage->playback_file,
+                     AUDIO_STORAGE_WAV_HEADER_SIZE);
+    if (result != FR_OK)
+    {
+        (void)f_close(&storage->playback_file);
+        return 0U;
+    }
+
+    storage->playback_remaining =
+        (uint32_t)(size - AUDIO_STORAGE_WAV_HEADER_SIZE);
+    storage->playback_active = 1U;
+    return 1U;
+}
+
+audio_storage_play_result_t audio_storage_playback_read(
+    audio_storage_t *storage,
+    uint8_t *block)
+{
+    UINT bytes_read;
+    FRESULT result;
+
+    if (!storage->playback_active)
+    {
+        return AUDIO_STORAGE_PLAY_ERROR;
+    }
+
+    if (storage->playback_remaining == 0U)
+    {
+        return AUDIO_STORAGE_PLAY_EOF;
+    }
+
+    if (storage->playback_remaining < AUDIO_STORAGE_BLOCK_BYTES)
+    {
+        return AUDIO_STORAGE_PLAY_ERROR;
+    }
+
+    result = f_read(&storage->playback_file,
+                    block,
+                    AUDIO_STORAGE_BLOCK_BYTES,
+                    &bytes_read);
+    if ((result != FR_OK) || (bytes_read != AUDIO_STORAGE_BLOCK_BYTES))
+    {
+        return AUDIO_STORAGE_PLAY_ERROR;
+    }
+
+    storage->playback_remaining -= AUDIO_STORAGE_BLOCK_BYTES;
+    return AUDIO_STORAGE_PLAY_BLOCK;
+}
+
+void audio_storage_playback_stop(audio_storage_t *storage)
+{
+    if (storage->playback_active)
+    {
+        (void)f_close(&storage->playback_file);
+    }
+
+    storage->playback_active = 0U;
+    storage->playback_remaining = 0U;
+}

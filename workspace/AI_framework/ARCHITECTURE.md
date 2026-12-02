@@ -30,25 +30,35 @@
 ## 3. 当前运行链路
 
 ```text
-板载 MIC
--> ES8388 ADC
--> I2S2ext RX DMA
--> 三块软件队列
--> audio_voice_denoise
--> I2S2 TX DMA
--> ES8388 DAC
--> PHONE 耳机输出
+实时监听：
+板载 MIC -> ES8388 ADC -> I2S2ext RX DMA -> 实时队列
+-> audio_pipeline -> I2S2 TX DMA -> ES8388 DAC -> PHONE
+
+录音：
+I2S RX DMA -> 原始录音队列 -> 主循环 -> FATFS
+-> AUDIO_RAW_TMP.wav -> 离线 audio_pipeline
+-> AUDIO_ADVANCED_TMP.wav -> 替换两本正式录音
+
+回放：
+AUDIO_RAW/ADVANCED.wav -> FATFS -> 文件播放队列
+-> I2S TX DMA -> ES8388 DAC -> PHONE
 ```
 
-当前测试版本只启用自适应频谱降噪。固定滤波和机器人变声模块仍保留并参与编译，但处理调用已注释。键盘、SD 卡和屏幕不参与当前运行链路。DS0 红色 LED 每 500 ms 翻转一次，作为主循环心跳。
+文件播放时关闭实时监听，其余状态保持实时监听。固定滤波模块保留但当前不参与处理链。DS0 为程序心跳，DS1 为录音/处理/错误状态灯。
 
 ## 4. 当前分层与依赖方向
 
 ```text
 main
--> audio_full_duplex
-   -> audio_voice_denoise
-   -> BSP: ES8388 / I2S / LED
+-> audio_control
+-> audio_session
+   -> audio_storage -> FATFS / SDIO
+   -> audio_status_indicator
+   -> audio_full_duplex
+      -> audio_pipeline
+         -> audio_voice_denoise
+         -> audio_voice_robot
+      -> BSP: ES8388 / I2S
 
 audio_voice_denoise
 -> CMSIS-DSP 实数 FFT
@@ -130,7 +140,31 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 降噪模块依赖 CMSIS-DSP 的 `arm_rfft_fast_f32`，但不依赖硬件 BSP。
 
-### 5.4 全双工音频编排
+### 5.4 实时音频管线
+
+`audio_pipeline.c/h` 只负责按“降噪 -> 机器人变声”的顺序执行，并保存两个算法开关。
+
+### 5.5 按键与会话
+
+`audio_control.c/h` 每 10 ms 扫描四个按键，产生短按/长按事件。
+
+`audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。
+
+### 5.6 SD 存储
+
+`audio_storage.c/h` 负责：
+
+- `AUDIO_RAW.wav`
+- `AUDIO_ADVANCED.wav`
+- `AUDIO_RAW_TMP.wav`
+- `AUDIO_ADVANCED_TMP.wav`
+- WAV 头生成和修正
+- 分块录制
+- 离线处理
+- 文件播放读取
+- SD/FATFS 错误
+
+### 5.7 全双工音频 I/O
 
 `audio_full_duplex_init()` 是当前唯一公共入口，内部负责：
 
@@ -138,7 +172,8 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 - I2S 主从模式配置
 - RX/TX DMA 双缓冲
 - 软件队列
-- 当前启用的 DSP 处理调用顺序
+- 实时队列、录音队列和文件播放队列
+- TX 实时监听/文件播放来源选择
 
 ## 6. 可扩展性评估
 
@@ -158,11 +193,11 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 ### 6.2 按钮
 
-结论：可扩展，但应先建立控制层。
+结论：已建立控制层。
 
-现有 `key.c/key.h` 已支持 `KEY0`、`KEY1`、`KEY2`、`WK_UP` 四个按键。当前未编译进工程。
+`key.c/key.h` 提供四个按键的 GPIO，`audio_control.c/h` 负责 20 ms 去抖、800 ms 长按和短按事件。当前物理映射为：上方 `WK_UP`、下方左侧 `KEY2`、下方中间 `KEY1`、下方右侧 `KEY0`。
 
-后续不应在 DSP 模块中调用 `key_scan()`。推荐增加独立控制模块：
+DSP 模块不调用 `key_scan()`。当前事件链为：
 
 ```text
 key_scan()
@@ -175,7 +210,7 @@ key_scan()
 
 ### 6.3 指示灯
 
-结论：当前仅适合两个板载 LED，不能直接支持“数个指示灯”而不扩展。
+结论：当前 DS1 录音状态灯已由 `audio_status_indicator.c/h` 管理；若要扩展为数个外部指示灯，仍应扩展统一指示层。
 
 当前 `led.h` 用 `LED0`、`LED1` 宏写死两个 GPIO。扩展多个指示灯时应增加统一状态指示层，例如：
 
@@ -188,32 +223,30 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 
 ### 6.4 SD 卡录音与回放
 
-结论：驱动和 FATFS 资源已具备，但当前音频框架还缺少“音频源/目的地管理”，不能直接塞入现有 TX 回调。
+结论：已按分层方式接入。`audio_session` 管理状态，`audio_storage` 管理 FATFS/WAV，`audio_full_duplex` 管理实时与文件 TX 来源。
 
-现有资源：
-
-- `Drivers/BSP/SDIO`
-- `Middlewares/FATFS`
-- 参考实验中的 WAV 录音和播放代码
-
-加入 SD 卡前必须保持以下边界：
+当前保持以下边界：
 
 - 不在 DMA ISR 中调用 `f_read()`、`f_write()` 或 `f_sync()`。
 - ISR 只负责 PCM 块入队/出队。
 - FATFS 操作在 `main` 循环或独立低优先级处理阶段完成。
-- 录音写入使用缓冲队列，并检查队列满、SD 写入失败和播放欠载。
-- TX 音频来源必须由明确状态机管理，例如 `LIVE`、`RECORD`、`PLAYBACK`。
+- 录音写入使用固定深度队列；SD 写入失败会退出录音并点亮错误状态。
+- TX 音频来源由明确的实时监听/文件播放标志选择。
 - 不能在同一个 TX 回调中无规则地混合麦克风数据与文件数据。
 
-建议在真正加入 SD 卡时引入三个职责层：
+当前职责层：
 
 | 层 | 职责 |
 |---|---|
-| `audio_io` | I2S/DMA 收发和固定块队列 |
+| `audio_full_duplex` | I2S/DMA 收发和固定块队列 |
 | `audio_session` | LIVE、RECORD、PLAYBACK 状态和音频源选择 |
 | `audio_storage` | WAV 文件、FATFS、SD 卡错误处理 |
 
-录音还必须明确保存的是“原始输入”还是“滤波/变声后的输出”，不能把两种语义混在一个文件中。
+当前文件语义：
+
+- `AUDIO_RAW.wav` 保存原始 PCM。
+- `AUDIO_ADVANCED.wav` 保存离线降噪后的 PCM，并按录音开始时的机器人开关状态决定是否加入变声。
+- 两个最终文件在同一录音会话成功后一起替换。
 
 ### 6.5 复位按钮
 
@@ -229,25 +262,18 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 
 ## 7. 当前主要架构风险
 
-### 风险 1：`audio_full_duplex.c` 可能演变为中心化“大杂烩”
+### 风险 1：`audio_full_duplex.c` 的职责边界
 
-它目前同时负责：
+该文件仍负责：
 
 - 硬件配置
 - DMA 回调
 - PCM 队列
-- DSP 调度
+- 实时 DSP 管线调用
+- 原始录音和文件播放队列
 - 输出欠载处理
 
-继续加入 SD 播放、录音、按钮状态后，该文件会快速失去内聚性。
-
-触发重构的条件：
-
-- 出现第二个音频源或第二个音频目的地
-- 需要同时录音和播放
-- 文件播放与实时麦克风播放需要切换
-
-触发后应将 DMA I/O、音频会话和 DSP 编排拆分。
+按钮、文件系统和录音会话已经拆到独立模块。后续若继续增加多路音频源，应再把 DMA I/O 与队列本身拆成独立模块。
 
 ### 风险 2：DSP 当前运行在发送 DMA 中断中
 
@@ -336,4 +362,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=18600，RO-data=120512，RW-data=40，ZI-data=25232。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=43276，RO-data=295760，RW-data=64，ZI-data=74512。

@@ -134,11 +134,11 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>-1</DriverSelection>
+            <DriverSelection>4096</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
-          <Flash3></Flash3>
+          <Flash3>"" ()</Flash3>
           <Flash4></Flash4>
           <pFcarmOut></pFcarmOut>
           <pFcarmGrp></pFcarmGrp>
@@ -419,6 +419,31 @@
               <FilePath>..\..\User\APP\audio_full_duplex.c</FilePath>
             </File>
             <File>
+              <FileName>audio_control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_control.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_pipeline.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_pipeline.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_session.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_session.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_storage.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_storage.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_status_indicator.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_status_indicator.c</FilePath>
+            </File>
+            <File>
               <FileName>audio_voice_denoise.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_voice_denoise.c</FilePath>
@@ -508,6 +533,16 @@
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\STM32F4xx_HAL_Driver\Src\stm32f4xx_hal_i2s_ex.c</FilePath>
             </File>
+            <File>
+              <FileName>stm32f4xx_hal_sd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\STM32F4xx_HAL_Driver\Src\stm32f4xx_hal_sd.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_ll_sdmmc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\STM32F4xx_HAL_Driver\Src\stm32f4xx_ll_sdmmc.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -529,6 +564,16 @@
               <FilePath>..\..\Drivers\BSP\LED\led.c</FilePath>
             </File>
             <File>
+              <FileName>key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\KEY\key.c</FilePath>
+            </File>
+            <File>
+              <FileName>sdio_sdcard.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\SDIO\sdio_sdcard.c</FilePath>
+            </File>
+            <File>
               <FileName>es8388.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\BSP\ES8388\es8388.c</FilePath>
@@ -542,6 +587,26 @@
               <FileName>i2s.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\BSP\I2S\i2s.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Middlewares/FATFS</GroupName>
+          <Files>
+            <File>
+              <FileName>ff.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Middlewares\FATFS\source\ff.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_sd_diskio.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Middlewares\FATFS\source\audio_sd_diskio.c</FilePath>
+            </File>
+            <File>
+              <FileName>ffunicode.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Middlewares\FATFS\source\ffunicode.c</FilePath>
             </File>
           </Files>
         </Group>

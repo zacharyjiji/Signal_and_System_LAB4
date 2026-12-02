@@ -5,19 +5,17 @@
  *
  * @details
  * 数据通路：
- *   ES8388 ADC -> I2S2ext 接收 DMA -> 软件队列 -> 自适应频谱降噪
+ *   ES8388 ADC -> I2S2ext 接收 DMA -> 实时软件队列 -> DSP 管线
  *   -> I2S2 发送 DMA -> ES8388 DAC -> 耳机。
  *
- * 当前测试版本关闭固定滤波和机器人变声，只启用自适应频谱降噪。
+ * 播放 SD 文件时，发送 DMA 改从文件播放队列取数据，并关闭实时监听。
  ****************************************************************************************************
  */
 
 #include "string.h"
 
 #include "./APP/audio_full_duplex.h"
-#include "./APP/audio_voice_denoise.h"
-#include "./APP/audio_voice_filter.h"
-#include "./APP/audio_voice_robot.h"
+#include "./APP/audio_pipeline.h"
 #include "./BSP/ES8388/es8388.h"
 #include "./BSP/I2S/i2s.h"
 
@@ -25,6 +23,8 @@
 #define AUDIO_SAMPLE_RATE_HZ       44100U
 #define AUDIO_BLOCK_BYTES          1024U
 #define AUDIO_QUEUE_DEPTH          3U
+#define AUDIO_CAPTURE_QUEUE_DEPTH  16U
+#define AUDIO_PLAYBACK_QUEUE_DEPTH 8U
 #define AUDIO_CHANNEL_COUNT        2U
 
 /* 默认关闭扬声器，因为麦克风直接送到扬声器时容易产生啸叫。 */
@@ -43,12 +43,20 @@ typedef union
 static audio_block_t s_rx_dma_buffer[2];
 static audio_block_t s_tx_dma_buffer[2];
 static audio_block_t s_audio_queue[AUDIO_QUEUE_DEPTH];
+static audio_block_t s_capture_queue[AUDIO_CAPTURE_QUEUE_DEPTH];
+static audio_block_t s_playback_queue[AUDIO_PLAYBACK_QUEUE_DEPTH];
 
 static volatile uint8_t s_queue_read_index;
 static volatile uint8_t s_queue_write_index;
-static audio_voice_denoise_t s_voice_denoise;
-static audio_voice_filter_t s_voice_filter;
-static audio_voice_robot_t s_robot_effect;
+static volatile uint8_t s_capture_read_index;
+static volatile uint8_t s_capture_write_index;
+static volatile uint8_t s_playback_read_index;
+static volatile uint8_t s_playback_write_index;
+static volatile uint8_t s_capture_enabled;
+static volatile uint8_t s_playback_enabled;
+static volatile uint8_t s_requested_denoise;
+static volatile uint8_t s_requested_robot;
+static audio_pipeline_t s_pipeline;
 
 /**
  * @brief  将一个接收完成的数据块写入单生产者/单消费者队列。
@@ -85,6 +93,44 @@ static uint8_t audio_queue_read(uint8_t *destination)
 }
 
 /**
+ * @brief  从实时接收 DMA 回调写入录音队列。
+ */
+static void audio_capture_queue_write(const uint8_t *source)
+{
+    uint8_t next_write =
+        (uint8_t)((s_capture_write_index + 1U) % AUDIO_CAPTURE_QUEUE_DEPTH);
+
+    if (next_write == s_capture_read_index)
+    {
+        return;
+    }
+
+    memcpy(s_capture_queue[s_capture_write_index].bytes,
+           source,
+           AUDIO_BLOCK_BYTES);
+    s_capture_write_index = next_write;
+}
+
+/**
+ * @brief  从文件播放队列取出一个音频块。
+ * @retval 0 表示成功，1 表示队列为空。
+ */
+static uint8_t audio_playback_queue_read(uint8_t *destination)
+{
+    if (s_playback_read_index == s_playback_write_index)
+    {
+        return 1U;
+    }
+
+    memcpy(destination,
+           s_playback_queue[s_playback_read_index].bytes,
+           AUDIO_BLOCK_BYTES);
+    s_playback_read_index =
+        (uint8_t)((s_playback_read_index + 1U) % AUDIO_PLAYBACK_QUEUE_DEPTH);
+    return 0U;
+}
+
+/**
  * @brief  I2S 接收 DMA 传输完成回调。
  * @note   DMA 当前目标位用于判断刚刚完成的是哪一个缓冲区。
  */
@@ -102,6 +148,11 @@ static void audio_full_duplex_rx_callback(void)
     }
 
     (void)audio_queue_write(completed_buffer);
+
+    if (s_capture_enabled)
+    {
+        audio_capture_queue_write(completed_buffer);
+    }
 }
 
 /**
@@ -121,33 +172,34 @@ static void audio_full_duplex_tx_callback(void)
         completed_buffer = s_tx_dma_buffer[1].bytes;
     }
 
+    if (s_playback_enabled)
+    {
+        if (audio_playback_queue_read(completed_buffer) != 0U)
+        {
+            memset(completed_buffer, 0, AUDIO_BLOCK_BYTES);
+        }
+
+        return;
+    }
+
+    if (s_pipeline.denoise_enabled != s_requested_denoise)
+    {
+        audio_pipeline_set_denoise(&s_pipeline, s_requested_denoise);
+    }
+
+    if (s_pipeline.robot_enabled != s_requested_robot)
+    {
+        audio_pipeline_set_robot(&s_pipeline, s_requested_robot);
+    }
+
     if (audio_queue_read(completed_buffer) == 0U)
     {
-        audio_voice_denoise_process(
-            &s_voice_denoise,
-            (const int16_t *)completed_buffer,
-            (int16_t *)completed_buffer,
-            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
-
-        /*
-         * 当前只测试频谱降噪，固定滤波暂时关闭。
-        
-        audio_voice_filter_process(
-            &s_voice_filter,
-            (const int16_t *)completed_buffer,
-            (int16_t *)completed_buffer,
-            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT));
-        */
-
-        /*
-         *当前只测试频谱降噪，机器人变声暂时关闭。
-        audio_voice_robot_process(
-            &s_robot_effect,
+        audio_pipeline_process(
+            &s_pipeline,
             (const int16_t *)completed_buffer,
             (int16_t *)completed_buffer,
             AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
             AUDIO_CHANNEL_COUNT);
-        */
     }
     else
     {
@@ -163,14 +215,24 @@ void audio_full_duplex_init(void)
     memset(s_rx_dma_buffer, 0, sizeof(s_rx_dma_buffer));
     memset(s_tx_dma_buffer, 0, sizeof(s_tx_dma_buffer));
     memset(s_audio_queue, 0, sizeof(s_audio_queue));
+    memset(s_capture_queue, 0, sizeof(s_capture_queue));
+    memset(s_playback_queue, 0, sizeof(s_playback_queue));
     s_queue_read_index = 0U;
     s_queue_write_index = 0U;
-    audio_voice_denoise_init(&s_voice_denoise, AUDIO_CHANNEL_COUNT);
-    audio_voice_filter_init(
-        &s_voice_filter,
+    s_capture_read_index = 0U;
+    s_capture_write_index = 0U;
+    s_playback_read_index = 0U;
+    s_playback_write_index = 0U;
+    s_capture_enabled = 0U;
+    s_playback_enabled = 0U;
+    s_requested_denoise = 1U;
+    s_requested_robot = 0U;
+    audio_pipeline_init(
+        &s_pipeline,
         AUDIO_SAMPLE_RATE_HZ,
-        AUDIO_CHANNEL_COUNT);
-    audio_voice_robot_init(&s_robot_effect, AUDIO_SAMPLE_RATE_HZ);
+        AUDIO_CHANNEL_COUNT,
+        1U,
+        0U);
 
     /*
      * ADC 将麦克风信号转换为 PCM，DAC 再将 PCM 转换为模拟音频输出。
@@ -179,7 +241,7 @@ void audio_full_duplex_init(void)
     (void)es8388_init();
     es8388_adda_cfg(1, 1);                      /* 同时打开 DAC 和 ADC。 */
     es8388_input_cfg(0);                        /* 选择麦克风输入通道。 */
-    es8388_mic_gain(6);                         /* 使用最大麦克风 PGA 增益。                        这个太高了会放大噪音，我调低了 8-->6 */
+    es8388_mic_gain(7);                         /* 使用最大麦克风 PGA 增益。                        这个太高了会放大噪音，我调低了 8-->6 */
     es8388_alc_ctrl(0, 0, 0);                   /* 打开自动电平控制。                               这个我不懂但是我归零了(3, 4, 4) --> (0, 0, 0) */
     es8388_output_cfg(1, 1);                    /* 打开两个 DAC 输出通道。 */
     es8388_hpvol_set(AUDIO_HEADPHONE_VOLUME);
@@ -216,4 +278,101 @@ void audio_full_duplex_init(void)
 
     i2s_play_start();                           /* 使用初始静音块启动发送 DMA。 */
     i2s_rec_start();                            /* 在共享时钟下启动麦克风采集。 */
+}
+
+void audio_full_duplex_set_realtime_denoise(uint8_t enabled)
+{
+    s_requested_denoise = enabled ? 1U : 0U;
+}
+
+void audio_full_duplex_set_realtime_robot(uint8_t enabled)
+{
+    s_requested_robot = enabled ? 1U : 0U;
+}
+
+void audio_full_duplex_capture_start(void)
+{
+    uint32_t primask = __get_PRIMASK();
+
+    __disable_irq();
+    s_capture_read_index = 0U;
+    s_capture_write_index = 0U;
+    s_capture_enabled = 1U;
+    __set_PRIMASK(primask);
+}
+
+void audio_full_duplex_capture_stop(void)
+{
+    uint32_t primask = __get_PRIMASK();
+
+    __disable_irq();
+    s_capture_enabled = 0U;
+    __set_PRIMASK(primask);
+}
+
+uint8_t audio_full_duplex_capture_read(uint8_t *block)
+{
+    if (s_capture_read_index == s_capture_write_index)
+    {
+        return 0U;
+    }
+
+    memcpy(block, s_capture_queue[s_capture_read_index].bytes, AUDIO_BLOCK_BYTES);
+    s_capture_read_index =
+        (uint8_t)((s_capture_read_index + 1U) % AUDIO_CAPTURE_QUEUE_DEPTH);
+    return 1U;
+}
+
+void audio_full_duplex_playback_start(void)
+{
+    uint32_t primask = __get_PRIMASK();
+
+    __disable_irq();
+    s_playback_read_index = 0U;
+    s_playback_write_index = 0U;
+    s_playback_enabled = 1U;
+    __set_PRIMASK(primask);
+}
+
+void audio_full_duplex_playback_stop(void)
+{
+    uint32_t primask = __get_PRIMASK();
+
+    __disable_irq();
+    s_playback_enabled = 0U;
+    s_playback_read_index = 0U;
+    s_playback_write_index = 0U;
+    s_queue_read_index = 0U;
+    s_queue_write_index = 0U;
+    __set_PRIMASK(primask);
+}
+
+uint8_t audio_full_duplex_playback_write(const uint8_t *block)
+{
+    uint8_t next_write =
+        (uint8_t)((s_playback_write_index + 1U) % AUDIO_PLAYBACK_QUEUE_DEPTH);
+
+    if (next_write == s_playback_read_index)
+    {
+        return 0U;
+    }
+
+    memcpy(s_playback_queue[s_playback_write_index].bytes,
+           block,
+           AUDIO_BLOCK_BYTES);
+    s_playback_write_index = next_write;
+    return 1U;
+}
+
+uint8_t audio_full_duplex_playback_full(void)
+{
+    uint8_t next_write =
+        (uint8_t)((s_playback_write_index + 1U) % AUDIO_PLAYBACK_QUEUE_DEPTH);
+
+    return (next_write == s_playback_read_index) ? 1U : 0U;
+}
+
+uint8_t audio_full_duplex_playback_empty(void)
+{
+    return (s_playback_read_index == s_playback_write_index) ? 1U : 0U;
 }
