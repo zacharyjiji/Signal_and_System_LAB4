@@ -4,7 +4,8 @@
  * @brief       DS1 录音状态指示灯控制。
  *
  * @details
- * 熄灭：空闲；常亮：录音；快速闪烁：离线处理；慢速闪烁：文件或 SD 卡错误。
+ * 熄灭：空闲；常亮：录音；快速闪烁：离线处理；
+ * 三秒周期慢速闪烁：文件或 SD 卡错误。
  ****************************************************************************************************
  */
 
@@ -12,7 +13,7 @@
 #include "./BSP/LED/led.h"
 
 #define AUDIO_STATUS_PROCESS_TOGGLE_MS   120U
-#define AUDIO_STATUS_ERROR_TOGGLE_MS     500U
+#define AUDIO_STATUS_ERROR_TOGGLE_MS     1500U
 
 static audio_status_t s_status;
 static uint32_t s_last_toggle_tick;
