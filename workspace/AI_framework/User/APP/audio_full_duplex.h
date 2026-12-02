@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************************
  * @file        audio_full_duplex.h
- * @brief       麦克风到耳机的全双工音频接口，包含机器人变声处理。
+ * @brief       麦克风到耳机的全双工音频接口，包含小黄人变声处理。
  ****************************************************************************************************
  */
 
@@ -11,17 +11,17 @@
 #include "./SYSTEM/sys/sys.h"
 
 /**
- * @brief  启动连续的麦克风采集、机器人变声和耳机播放。
+ * @brief  启动连续的麦克风采集、小黄人变声和耳机播放。
  * @note   ES8388 的 ADC 和 DAC 会同时打开。采集得到的 PCM 数据块通过小型软件队列
- *         送到发送 DMA，并在发送前调用独立的机器人变声模块。
+ *         送到发送 DMA，并在发送前调用独立的小黄人变声模块。
  */
 void audio_full_duplex_init(void);
 
 /** @brief 请求切换实时监听降噪；在下一个发送 DMA 块边界生效。 */
 void audio_full_duplex_set_realtime_denoise(uint8_t enabled);
 
-/** @brief 请求切换实时监听机器人变声；在下一个发送 DMA 块边界生效。 */
-void audio_full_duplex_set_realtime_robot(uint8_t enabled);
+/** @brief 请求切换实时小黄人变声；在下一个发送 DMA 块边界生效。 */
+void audio_full_duplex_set_realtime_voice_effect(uint8_t enabled);
 
 /** @brief 清空录音队列并开始复制原始接收数据。 */
 void audio_full_duplex_capture_start(void);

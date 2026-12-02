@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************************
  * @file        audio_pipeline.c
- * @brief       实时降噪和机器人变声处理顺序。
+ * @brief       实时降噪和小黄人变声处理顺序。
  ****************************************************************************************************
  */
 
@@ -11,12 +11,12 @@ void audio_pipeline_init(audio_pipeline_t *pipeline,
                          uint32_t sample_rate,
                          uint8_t channels,
                          uint8_t denoise_enabled,
-                         uint8_t robot_enabled)
+                         uint8_t voice_effect_enabled)
 {
     audio_voice_denoise_init(&pipeline->denoise, channels);
-    audio_voice_robot_init(&pipeline->robot, sample_rate);
+    audio_voice_minion_init(&pipeline->minion, sample_rate, channels);
     pipeline->denoise_enabled = denoise_enabled ? 1U : 0U;
-    pipeline->robot_enabled = robot_enabled ? 1U : 0U;
+    pipeline->voice_effect_enabled = voice_effect_enabled ? 1U : 0U;
 }
 
 void audio_pipeline_set_denoise(audio_pipeline_t *pipeline, uint8_t enabled)
@@ -24,9 +24,17 @@ void audio_pipeline_set_denoise(audio_pipeline_t *pipeline, uint8_t enabled)
     pipeline->denoise_enabled = enabled ? 1U : 0U;
 }
 
-void audio_pipeline_set_robot(audio_pipeline_t *pipeline, uint8_t enabled)
+void audio_pipeline_set_voice_effect(audio_pipeline_t *pipeline,
+                                     uint8_t enabled)
 {
-    pipeline->robot_enabled = enabled ? 1U : 0U;
+    uint8_t next_enabled = enabled ? 1U : 0U;
+
+    if (next_enabled && !pipeline->voice_effect_enabled)
+    {
+        audio_voice_minion_reset(&pipeline->minion);
+    }
+
+    pipeline->voice_effect_enabled = next_enabled;
 }
 
 void audio_pipeline_process(audio_pipeline_t *pipeline,
@@ -47,10 +55,19 @@ void audio_pipeline_process(audio_pipeline_t *pipeline,
         current = output;
     }
 
-    if (pipeline->robot_enabled)
+    if (pipeline->voice_effect_enabled)
     {
-        audio_voice_robot_process(
-            &pipeline->robot,
+        /*
+         * 原机器人算法调用已停用，保留源码用于算法对照：
+         * audio_voice_robot_process(
+         *     &pipeline->robot,
+         *     current,
+         *     output,
+         *     frame_count,
+         *     channels);
+         */
+        audio_voice_minion_process(
+            &pipeline->minion,
             current,
             output,
             frame_count,

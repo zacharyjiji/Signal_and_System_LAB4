@@ -72,7 +72,7 @@ static audio_control_event_t audio_control_scan_key(uint8_t index,
             }
             if (index == 1U)
             {
-                return AUDIO_CONTROL_EVENT_ROBOT_SHORT;
+                return AUDIO_CONTROL_EVENT_VOICE_EFFECT_SHORT;
             }
             if (index == 2U)
             {
