@@ -243,7 +243,8 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - ISR 只负责 PCM 块入队/出队。
 - FATFS 操作在 `main` 循环或独立低优先级处理阶段完成。
 - 录音写入使用 32 槽位固定队列，实际缓冲约 180 ms；每个 10 ms 主任务最多写 3 块。
-- SD 轮询接口不能被全局中断屏蔽包住，否则 I2S DMA 的 5.8 ms 音频块会因中断延迟而丢失。
+- 当前 SDIO 驱动为阻塞轮询模式，读写和等待卡恢复状态期间必须处于关中断临界区；进入前保存 `PRIMASK`，退出时恢复。该保护优先保证文件系统元数据完整性。
+- FatFs 与 SDIO 的最深静态调用链需要约 1 KB 栈，中断会继续使用同一 MSP。启动文件为 MSP 分配 4 KB，避免目录读取和文件创建期间发生栈溢出。
 - 录音队列溢出、SD 写入失败或写卡超时都会退出本次录音并点亮错误状态，不发布已丢失 PCM 的文件。
 - 单次录音达到 60 秒时走正常停止流程；自动停止不触发按键提示音。
 - TX 音频来源由明确的实时监听/文件播放标志选择。
@@ -377,4 +378,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47564，RO-data=296080，RW-data=72，ZI-data=110744。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47604，RO-data=296080，RW-data=72，ZI-data=113816。

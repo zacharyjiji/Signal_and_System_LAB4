@@ -3,9 +3,9 @@
 <title>Static Call Graph - [..\..\Output\atk_f407.axf]</title></head>
 <body><HR>
 <H1>Static Call Graph for image ..\..\Output\atk_f407.axf</H1><HR>
-<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Wed Dec 02 17:48:02 2026
+<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 5060960: Last Updated: Wed Dec 02 20:26:22 2026
 <BR><P>
-<H3>Maximum Stack Usage =       1012 bytes + Unknown(Functions without stacksize, Cycles, Untraceable Function Pointers)</H3><H3>
+<H3>Maximum Stack Usage =       1020 bytes + Unknown(Functions without stacksize, Cycles, Untraceable Function Pointers)</H3><H3>
 Call chain for Maximum Stack Depth:</H3>
 __rt_entry_main &rArr; main &rArr; audio_session_task &rArr; audio_storage_process_step &rArr; audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 <P>
@@ -240,7 +240,7 @@ Global Symbols
 <P><STRONG><a name="[1d9]"></a>__rt_entry_postsh_1</STRONG> (Thumb, 0 bytes, Stack size unknown bytes, __rtentry2.o(.ARM.Collect$$rtentry$$00000009))
 
 <P><STRONG><a name="[70]"></a>__rt_entry_main</STRONG> (Thumb, 0 bytes, Stack size unknown bytes, __rtentry2.o(.ARM.Collect$$rtentry$$0000000D))
-<BR><BR>[Stack]<UL><LI>Max Depth = 1012 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 1020 + Unknown Stack Size
 <LI>Call Chain = __rt_entry_main &rArr; main &rArr; audio_session_task &rArr; audio_storage_process_step &rArr; audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[71]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;main
@@ -1647,7 +1647,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[12f]"></a>audio_session_handle_event</STRONG> (Thumb, 268 bytes, Stack size 16 bytes, audio_session.o(i.audio_session_handle_event))
-<BR><BR>[Stack]<UL><LI>Max Depth = 852 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 860 + Unknown Stack Size
 <LI>Call Chain = audio_session_handle_event &rArr; audio_session_stop_recording &rArr; audio_storage_process_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[131]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_set_realtime_voice_effect
@@ -1663,7 +1663,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[137]"></a>audio_session_init</STRONG> (Thumb, 74 bytes, Stack size 8 bytes, audio_session.o(i.audio_session_init))
-<BR><BR>[Stack]<UL><LI>Max Depth = 932 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 940 + Unknown Stack Size
 <LI>Call Chain = audio_session_init &rArr; audio_storage_init &rArr; audio_storage_refresh &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[131]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_set_realtime_voice_effect
@@ -1676,7 +1676,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[141]"></a>audio_session_task</STRONG> (Thumb, 310 bytes, Stack size 24 bytes, audio_session.o(i.audio_session_task))
-<BR><BR>[Stack]<UL><LI>Max Depth = 1012 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 1020 + Unknown Stack Size
 <LI>Call Chain = audio_session_task &rArr; audio_storage_process_step &rArr; audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[11a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_playback_write
@@ -1733,7 +1733,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[139]"></a>audio_storage_init</STRONG> (Thumb, 62 bytes, Stack size 16 bytes, audio_storage.o(i.audio_storage_init))
-<BR><BR>[Stack]<UL><LI>Max Depth = 924 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 932 + Unknown Stack Size
 <LI>Call Chain = audio_storage_init &rArr; audio_storage_refresh &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[14e]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_unlink
@@ -1745,7 +1745,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[145]"></a>audio_storage_playback_read</STRONG> (Thumb, 98 bytes, Stack size 24 bytes, audio_storage.o(i.audio_storage_playback_read))
-<BR><BR>[Stack]<UL><LI>Max Depth = 380<LI>Call Chain = audio_storage_playback_read &rArr; f_read &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 388<LI>Call Chain = audio_storage_playback_read &rArr; f_read &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[152]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_read
 </UL>
@@ -1753,7 +1753,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[13b]"></a>audio_storage_playback_start</STRONG> (Thumb, 164 bytes, Stack size 32 bytes, audio_storage.o(i.audio_storage_playback_start))
-<BR><BR>[Stack]<UL><LI>Max Depth = 780 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 788 + Unknown Stack Size
 <LI>Call Chain = audio_storage_playback_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[153]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_open
@@ -1764,7 +1764,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[13d]"></a>audio_storage_playback_stop</STRONG> (Thumb, 36 bytes, Stack size 8 bytes, audio_storage.o(i.audio_storage_playback_stop))
-<BR><BR>[Stack]<UL><LI>Max Depth = 524<LI>Call Chain = audio_storage_playback_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 532<LI>Call Chain = audio_storage_playback_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[154]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_close
 </UL>
@@ -1772,7 +1772,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[140]"></a>audio_storage_process_start</STRONG> (Thumb, 226 bytes, Stack size 72 bytes, audio_storage.o(i.audio_storage_process_start))
-<BR><BR>[Stack]<UL><LI>Max Depth = 820 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 828 + Unknown Stack Size
 <LI>Call Chain = audio_storage_process_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[106]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_pipeline_init
@@ -1786,7 +1786,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[143]"></a>audio_storage_process_step</STRONG> (Thumb, 564 bytes, Stack size 72 bytes, audio_storage.o(i.audio_storage_process_step))
-<BR><BR>[Stack]<UL><LI>Max Depth = 988 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 996 + Unknown Stack Size
 <LI>Call Chain = audio_storage_process_step &rArr; audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[123]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_pipeline_process
@@ -1806,7 +1806,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[13c]"></a>audio_storage_record_start</STRONG> (Thumb, 128 bytes, Stack size 64 bytes, audio_storage.o(i.audio_storage_record_start))
-<BR><BR>[Stack]<UL><LI>Max Depth = 812 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 820 + Unknown Stack Size
 <LI>Call Chain = audio_storage_record_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[157]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_write
@@ -1818,7 +1818,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[13f]"></a>audio_storage_record_stop</STRONG> (Thumb, 102 bytes, Stack size 64 bytes, audio_storage.o(i.audio_storage_record_stop))
-<BR><BR>[Stack]<UL><LI>Max Depth = 580<LI>Call Chain = audio_storage_record_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 588<LI>Call Chain = audio_storage_record_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[157]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_write
 <LI><a href="#[158]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_sync
@@ -1831,7 +1831,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[13e]"></a>audio_storage_record_write</STRONG> (Thumb, 70 bytes, Stack size 24 bytes, audio_storage.o(i.audio_storage_record_write))
-<BR><BR>[Stack]<UL><LI>Max Depth = 420<LI>Call Chain = audio_storage_record_write &rArr; f_write &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 428<LI>Call Chain = audio_storage_record_write &rArr; f_write &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[157]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_write
 </UL>
@@ -1840,7 +1840,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[144]"></a>audio_storage_refresh</STRONG> (Thumb, 54 bytes, Stack size 8 bytes, audio_storage.o(i.audio_storage_refresh))
-<BR><BR>[Stack]<UL><LI>Max Depth = 908 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 916 + Unknown Stack Size
 <LI>Call Chain = audio_storage_refresh &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[14b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_storage_file_exists
@@ -1926,7 +1926,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[17a]"></a>dir_sdi</STRONG> (Thumb, 170 bytes, Stack size 24 bytes, ff.o(i.dir_sdi))
-<BR><BR>[Stack]<UL><LI>Max Depth = 300<LI>Call Chain = dir_sdi &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 308<LI>Call Chain = dir_sdi &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[16d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_fat
 <LI><a href="#[17e]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;clst2sect
@@ -1954,7 +1954,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[18f]"></a>disk_read</STRONG> (Thumb, 44 bytes, Stack size 24 bytes, audio_sd_diskio.o(i.disk_read))
-<BR><BR>[Stack]<UL><LI>Max Depth = 212<LI>Call Chain = disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 220<LI>Call Chain = disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[190]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;sd_read_disk
 </UL>
@@ -1971,7 +1971,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[17f]"></a>disk_write</STRONG> (Thumb, 44 bytes, Stack size 24 bytes, audio_sd_diskio.o(i.disk_write))
-<BR><BR>[Stack]<UL><LI>Max Depth = 196<LI>Call Chain = disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 204<LI>Call Chain = disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[191]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;sd_write_disk
 </UL>
@@ -2078,7 +2078,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[154]"></a>f_close</STRONG> (Thumb, 38 bytes, Stack size 16 bytes, ff.o(i.f_close))
-<BR><BR>[Stack]<UL><LI>Max Depth = 516<LI>Call Chain = f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 524<LI>Call Chain = f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[158]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_sync
 <LI><a href="#[198]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;validate
@@ -2093,7 +2093,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[155]"></a>f_lseek</STRONG> (Thumb, 1134 bytes, Stack size 96 bytes, ff.o(i.f_lseek))
-<BR><BR>[Stack]<UL><LI>Max Depth = 412<LI>Call Chain = f_lseek &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 420<LI>Call Chain = f_lseek &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[b5]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_uldivmod
 <LI><a href="#[17f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_write
@@ -2112,7 +2112,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[14d]"></a>f_mount</STRONG> (Thumb, 80 bytes, Stack size 40 bytes, ff.o(i.f_mount))
-<BR><BR>[Stack]<UL><LI>Max Depth = 428<LI>Call Chain = f_mount &rArr; mount_volume &rArr; find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 436<LI>Call Chain = f_mount &rArr; mount_volume &rArr; find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[19a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;mount_volume
 <LI><a href="#[199]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_ldnumber
@@ -2121,7 +2121,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[153]"></a>f_open</STRONG> (Thumb, 748 bytes, Stack size 144 bytes, ff.o(i.f_open))
-<BR><BR>[Stack]<UL><LI>Max Depth = 748 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 756 + Unknown Stack Size
 <LI>Call Chain = f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[105]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memclr4
@@ -2149,7 +2149,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[152]"></a>f_read</STRONG> (Thumb, 552 bytes, Stack size 80 bytes, ff.o(i.f_read))
-<BR><BR>[Stack]<UL><LI>Max Depth = 356<LI>Call Chain = f_read &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 364<LI>Call Chain = f_read &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[7a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memcpy
 <LI><a href="#[b5]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_uldivmod
@@ -2165,7 +2165,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[15a]"></a>f_rename</STRONG> (Thumb, 474 bytes, Stack size 272 bytes, ff.o(i.f_rename))
-<BR><BR>[Stack]<UL><LI>Max Depth = 876 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 884 + Unknown Stack Size
 <LI>Call Chain = f_rename &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[78]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memcpy4
@@ -2188,7 +2188,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[14c]"></a>f_stat</STRONG> (Thumb, 62 bytes, Stack size 104 bytes, ff.o(i.f_stat))
-<BR><BR>[Stack]<UL><LI>Max Depth = 604 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 612 + Unknown Stack Size
 <LI>Call Chain = f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[19a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;mount_volume
@@ -2199,7 +2199,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[158]"></a>f_sync</STRONG> (Thumb, 382 bytes, Stack size 112 bytes, ff.o(i.f_sync))
-<BR><BR>[Stack]<UL><LI>Max Depth = 500<LI>Call Chain = f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 508<LI>Call Chain = f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[19d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_fattime
 <LI><a href="#[17f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_write
@@ -2221,7 +2221,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[14e]"></a>f_unlink</STRONG> (Thumb, 220 bytes, Stack size 232 bytes, ff.o(i.f_unlink))
-<BR><BR>[Stack]<UL><LI>Max Depth = 732 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 740 + Unknown Stack Size
 <LI>Call Chain = f_unlink &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
@@ -2239,7 +2239,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[157]"></a>f_write</STRONG> (Thumb, 644 bytes, Stack size 80 bytes, ff.o(i.f_write))
-<BR><BR>[Stack]<UL><LI>Max Depth = 396<LI>Call Chain = f_write &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 404<LI>Call Chain = f_write &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[7a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memcpy
 <LI><a href="#[b5]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_uldivmod
@@ -2418,7 +2418,7 @@ Global Symbols
 </UL>
 
 <P><STRONG><a name="[71]"></a>main</STRONG> (Thumb, 128 bytes, Stack size 0 bytes, main.o(i.main))
-<BR><BR>[Stack]<UL><LI>Max Depth = 1012 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 1020 + Unknown Stack Size
 <LI>Call Chain = main &rArr; audio_session_task &rArr; audio_storage_process_step &rArr; audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[1ad]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;sys_stm32_clock_init
@@ -2448,8 +2448,8 @@ Global Symbols
 <BR>[Called By]<UL><LI><a href="#[18d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_initialize
 </UL>
 
-<P><STRONG><a name="[190]"></a>sd_read_disk</STRONG> (Thumb, 72 bytes, Stack size 32 bytes, sdio_sdcard.o(i.sd_read_disk))
-<BR><BR>[Stack]<UL><LI>Max Depth = 188<LI>Call Chain = sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<P><STRONG><a name="[190]"></a>sd_read_disk</STRONG> (Thumb, 90 bytes, Stack size 40 bytes, sdio_sdcard.o(i.sd_read_disk))
+<BR><BR>[Stack]<UL><LI>Max Depth = 196<LI>Call Chain = sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[1a8]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_sd_card_state
 <LI><a href="#[c4]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;HAL_SD_ReadBlocks
@@ -2457,8 +2457,8 @@ Global Symbols
 <BR>[Called By]<UL><LI><a href="#[18f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_read
 </UL>
 
-<P><STRONG><a name="[191]"></a>sd_write_disk</STRONG> (Thumb, 72 bytes, Stack size 32 bytes, sdio_sdcard.o(i.sd_write_disk))
-<BR><BR>[Stack]<UL><LI>Max Depth = 172<LI>Call Chain = sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
+<P><STRONG><a name="[191]"></a>sd_write_disk</STRONG> (Thumb, 90 bytes, Stack size 40 bytes, sdio_sdcard.o(i.sd_write_disk))
+<BR><BR>[Stack]<UL><LI>Max Depth = 180<LI>Call Chain = sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[1a8]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_sd_card_state
 <LI><a href="#[ca]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;HAL_SD_WriteBlocks
@@ -2597,7 +2597,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[134]"></a>audio_session_start_playback</STRONG> (Thumb, 74 bytes, Stack size 16 bytes, audio_session.o(i.audio_session_start_playback))
-<BR><BR>[Stack]<UL><LI>Max Depth = 796 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 804 + Unknown Stack Size
 <LI>Call Chain = audio_session_start_playback &rArr; audio_storage_playback_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[118]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_playback_start
@@ -2610,7 +2610,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[136]"></a>audio_session_start_recording</STRONG> (Thumb, 82 bytes, Stack size 8 bytes, audio_session.o(i.audio_session_start_recording))
-<BR><BR>[Stack]<UL><LI>Max Depth = 820 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 828 + Unknown Stack Size
 <LI>Call Chain = audio_session_start_recording &rArr; audio_storage_record_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[100]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_capture_start
@@ -2622,7 +2622,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[133]"></a>audio_session_stop_playback</STRONG> (Thumb, 54 bytes, Stack size 8 bytes, audio_session.o(i.audio_session_stop_playback))
-<BR><BR>[Stack]<UL><LI>Max Depth = 532<LI>Call Chain = audio_session_stop_playback &rArr; audio_storage_playback_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 540<LI>Call Chain = audio_session_stop_playback &rArr; audio_storage_playback_stop &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[119]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_playback_stop
 <LI><a href="#[13d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_storage_playback_stop
@@ -2635,7 +2635,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[132]"></a>audio_session_stop_recording</STRONG> (Thumb, 96 bytes, Stack size 16 bytes, audio_session.o(i.audio_session_stop_recording))
-<BR><BR>[Stack]<UL><LI>Max Depth = 836 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 844 + Unknown Stack Size
 <LI>Call Chain = audio_session_stop_recording &rArr; audio_storage_process_start &rArr; f_open &rArr; dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[103]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;audio_full_duplex_capture_stop
@@ -2650,7 +2650,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[14b]"></a>audio_storage_file_exists</STRONG> (Thumb, 36 bytes, Stack size 296 bytes, audio_storage.o(i.audio_storage_file_exists))
-<BR><BR>[Stack]<UL><LI>Max Depth = 900 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 908 + Unknown Stack Size
 <LI>Call Chain = audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[14c]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_stat
@@ -2672,7 +2672,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[156]"></a>audio_storage_process_fail</STRONG> (Thumb, 40 bytes, Stack size 8 bytes, audio_storage.o(i.audio_storage_process_fail))
-<BR><BR>[Stack]<UL><LI>Max Depth = 524<LI>Call Chain = audio_storage_process_fail &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 532<LI>Call Chain = audio_storage_process_fail &rArr; f_close &rArr; f_sync &rArr; load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[154]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_close
 </UL>
@@ -2688,7 +2688,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[159]"></a>audio_storage_replace</STRONG> (Thumb, 38 bytes, Stack size 16 bytes, audio_storage.o(i.audio_storage_replace))
-<BR><BR>[Stack]<UL><LI>Max Depth = 916 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 924 + Unknown Stack Size
 <LI>Call Chain = audio_storage_replace &rArr; audio_storage_file_exists &rArr; f_stat &rArr; follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[14e]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;f_unlink
@@ -2996,7 +2996,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[163]"></a>change_bitmap</STRONG> (Thumb, 138 bytes, Stack size 32 bytes, ff.o(i.change_bitmap))
-<BR><BR>[Stack]<UL><LI>Max Depth = 260<LI>Call Chain = change_bitmap &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 268<LI>Call Chain = change_bitmap &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
 </UL>
@@ -3005,7 +3005,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[165]"></a>check_fs</STRONG> (Thumb, 236 bytes, Stack size 24 bytes, ff.o(i.check_fs))
-<BR><BR>[Stack]<UL><LI>Max Depth = 252<LI>Call Chain = check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 260<LI>Call Chain = check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[167]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;memcmp
 <LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
@@ -3047,7 +3047,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[16c]"></a>create_chain</STRONG> (Thumb, 460 bytes, Stack size 32 bytes, ff.o(i.create_chain))
-<BR><BR>[Stack]<UL><LI>Max Depth = 316<LI>Call Chain = create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 324<LI>Call Chain = create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[170]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;put_fat
 <LI><a href="#[16d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_fat
@@ -3093,7 +3093,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[179]"></a>dir_alloc</STRONG> (Thumb, 124 bytes, Stack size 24 bytes, ff.o(i.dir_alloc))
-<BR><BR>[Stack]<UL><LI>Max Depth = 364<LI>Call Chain = dir_alloc &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 372<LI>Call Chain = dir_alloc &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
 <LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
@@ -3103,7 +3103,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[17c]"></a>dir_clear</STRONG> (Thumb, 94 bytes, Stack size 32 bytes, ff.o(i.dir_clear))
-<BR><BR>[Stack]<UL><LI>Max Depth = 244<LI>Call Chain = dir_clear &rArr; sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 252<LI>Call Chain = dir_clear &rArr; sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[105]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memclr4
 <LI><a href="#[17f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_write
@@ -3114,7 +3114,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[180]"></a>dir_find</STRONG> (Thumb, 424 bytes, Stack size 56 bytes, ff.o(i.dir_find))
-<BR><BR>[Stack]<UL><LI>Max Depth = 468<LI>Call Chain = dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 476<LI>Call Chain = dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[167]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;memcmp
 <LI><a href="#[16b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;ff_wtoupper
@@ -3132,7 +3132,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[17b]"></a>dir_next</STRONG> (Thumb, 224 bytes, Stack size 24 bytes, ff.o(i.dir_next))
-<BR><BR>[Stack]<UL><LI>Max Depth = 340<LI>Call Chain = dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 348<LI>Call Chain = dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[16d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_fat
 <LI><a href="#[17c]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_clear
@@ -3149,7 +3149,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[181]"></a>dir_read</STRONG> (Thumb, 258 bytes, Stack size 40 bytes, ff.o(i.dir_read))
-<BR><BR>[Stack]<UL><LI>Max Depth = 412<LI>Call Chain = dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 420<LI>Call Chain = dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[182]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;sum_sfn
 <LI><a href="#[184]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;pick_lfn
@@ -3162,7 +3162,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[185]"></a>dir_register</STRONG> (Thumb, 554 bytes, Stack size 136 bytes, ff.o(i.dir_register))
-<BR><BR>[Stack]<UL><LI>Max Depth = 604<LI>Call Chain = dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 612<LI>Call Chain = dir_register &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[11f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memclr
 <LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
@@ -3185,7 +3185,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[18c]"></a>dir_remove</STRONG> (Thumb, 114 bytes, Stack size 24 bytes, ff.o(i.dir_remove))
-<BR><BR>[Stack]<UL><LI>Max Depth = 364<LI>Call Chain = dir_remove &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 372<LI>Call Chain = dir_remove &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
 <LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
@@ -3196,7 +3196,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[186]"></a>fill_first_frag</STRONG> (Thumb, 54 bytes, Stack size 24 bytes, ff.o(i.fill_first_frag))
-<BR><BR>[Stack]<UL><LI>Max Depth = 284<LI>Call Chain = fill_first_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 292<LI>Call Chain = fill_first_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[170]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;put_fat
 </UL>
@@ -3205,7 +3205,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[16f]"></a>fill_last_frag</STRONG> (Thumb, 68 bytes, Stack size 24 bytes, ff.o(i.fill_last_frag))
-<BR><BR>[Stack]<UL><LI>Max Depth = 284<LI>Call Chain = fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 292<LI>Call Chain = fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[170]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;put_fat
 </UL>
@@ -3216,7 +3216,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[16e]"></a>find_bitmap</STRONG> (Thumb, 164 bytes, Stack size 48 bytes, ff.o(i.find_bitmap))
-<BR><BR>[Stack]<UL><LI>Max Depth = 276<LI>Call Chain = find_bitmap &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 284<LI>Call Chain = find_bitmap &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
 </UL>
@@ -3224,7 +3224,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[1a4]"></a>find_volume</STRONG> (Thumb, 120 bytes, Stack size 40 bytes, ff.o(i.find_volume))
-<BR><BR>[Stack]<UL><LI>Max Depth = 292<LI>Call Chain = find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 300<LI>Call Chain = find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[168]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;ld_dword
 <LI><a href="#[165]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;check_fs
@@ -3233,7 +3233,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[19b]"></a>follow_path</STRONG> (Thumb, 196 bytes, Stack size 32 bytes, ff.o(i.follow_path))
-<BR><BR>[Stack]<UL><LI>Max Depth = 500 + Unknown Stack Size
+<BR><BR>[Stack]<UL><LI>Max Depth = 508 + Unknown Stack Size
 <LI>Call Chain = follow_path &rArr; dir_find &rArr; dir_read &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
@@ -3257,7 +3257,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[16d]"></a>get_fat</STRONG> (Thumb, 404 bytes, Stack size 48 bytes, ff.o(i.get_fat))
-<BR><BR>[Stack]<UL><LI>Max Depth = 276<LI>Call Chain = get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 284<LI>Call Chain = get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[b5]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_uldivmod
 <LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;move_window
@@ -3347,7 +3347,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[187]"></a>load_obj_xdir</STRONG> (Thumb, 64 bytes, Stack size 16 bytes, ff.o(i.load_obj_xdir))
-<BR><BR>[Stack]<UL><LI>Max Depth = 388<LI>Call Chain = load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 396<LI>Call Chain = load_obj_xdir &rArr; load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
 <LI><a href="#[183]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;load_xdir
@@ -3357,7 +3357,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[183]"></a>load_xdir</STRONG> (Thumb, 270 bytes, Stack size 32 bytes, ff.o(i.load_xdir))
-<BR><BR>[Stack]<UL><LI>Max Depth = 372<LI>Call Chain = load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 380<LI>Call Chain = load_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[7a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memcpy
 <LI><a href="#[1ac]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;xdir_sum
@@ -3370,7 +3370,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[19a]"></a>mount_volume</STRONG> (Thumb, 1134 bytes, Stack size 96 bytes, ff.o(i.mount_volume))
-<BR><BR>[Stack]<UL><LI>Max Depth = 388<LI>Call Chain = mount_volume &rArr; find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 396<LI>Call Chain = mount_volume &rArr; find_volume &rArr; check_fs &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[1af]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_status
 <LI><a href="#[18d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_initialize
@@ -3390,7 +3390,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[164]"></a>move_window</STRONG> (Thumb, 52 bytes, Stack size 16 bytes, ff.o(i.move_window))
-<BR><BR>[Stack]<UL><LI>Max Depth = 228<LI>Call Chain = move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 236<LI>Call Chain = move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[18f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_read
 <LI><a href="#[17d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;sync_window
@@ -3422,7 +3422,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[170]"></a>put_fat</STRONG> (Thumb, 324 bytes, Stack size 32 bytes, ff.o(i.put_fat))
-<BR><BR>[Stack]<UL><LI>Max Depth = 260<LI>Call Chain = put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 268<LI>Call Chain = put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[176]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;st_word
 <LI><a href="#[19e]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;st_dword
@@ -3452,7 +3452,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[19f]"></a>remove_chain</STRONG> (Thumb, 330 bytes, Stack size 40 bytes, ff.o(i.remove_chain))
-<BR><BR>[Stack]<UL><LI>Max Depth = 316<LI>Call Chain = remove_chain &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 324<LI>Call Chain = remove_chain &rArr; get_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[170]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;put_fat
 <LI><a href="#[16d]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;get_fat
@@ -3498,7 +3498,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[189]"></a>store_xdir</STRONG> (Thumb, 114 bytes, Stack size 24 bytes, ff.o(i.store_xdir))
-<BR><BR>[Stack]<UL><LI>Max Depth = 364<LI>Call Chain = store_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 372<LI>Call Chain = store_xdir &rArr; dir_next &rArr; create_chain &rArr; fill_last_frag &rArr; put_fat &rArr; move_window &rArr; disk_read &rArr; sd_read_disk &rArr; HAL_SD_ReadBlocks &rArr; SDMMC_CmdReadSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[7a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memcpy
 <LI><a href="#[17a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;dir_sdi
@@ -3522,7 +3522,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[1a2]"></a>sync_fs</STRONG> (Thumb, 132 bytes, Stack size 16 bytes, ff.o(i.sync_fs))
-<BR><BR>[Stack]<UL><LI>Max Depth = 228<LI>Call Chain = sync_fs &rArr; sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 236<LI>Call Chain = sync_fs &rArr; sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[105]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;__aeabi_memclr4
 <LI><a href="#[17f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_write
@@ -3537,7 +3537,7 @@ Local Symbols
 </UL>
 
 <P><STRONG><a name="[17d]"></a>sync_window</STRONG> (Thumb, 74 bytes, Stack size 16 bytes, ff.o(i.sync_window))
-<BR><BR>[Stack]<UL><LI>Max Depth = 212<LI>Call Chain = sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
+<BR><BR>[Stack]<UL><LI>Max Depth = 220<LI>Call Chain = sync_window &rArr; disk_write &rArr; sd_write_disk &rArr; HAL_SD_WriteBlocks &rArr; SDMMC_CmdWriteSingleBlock &rArr; SDMMC_GetCmdResp1
 </UL>
 <BR>[Calls]<UL><LI><a href="#[17f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;disk_write
 </UL>

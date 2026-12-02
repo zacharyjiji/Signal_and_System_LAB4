@@ -30,7 +30,9 @@
 ;   <o> Stack Size (in Bytes) <0x0-0xFFFFFFFF:8>
 ; </h>
 
-Stack_Size      EQU     0x00000400
+; FatFs 的目录读取/文件创建调用链静态深度已经接近 1 KB，
+; 中断还会继续使用同一 MSP。预留 4 KB，避免 SD 写入期间发生栈溢出。
+Stack_Size      EQU     0x00001000
 
                 AREA    STACK, NOINIT, READWRITE, ALIGN=3
 Stack_Mem       SPACE   Stack_Size
