@@ -243,7 +243,7 @@ void audio_full_duplex_init(void)
     (void)es8388_init();
     es8388_adda_cfg(1, 1);                      /* 同时打开 DAC 和 ADC。 */
     es8388_input_cfg(0);                        /* 选择麦克风输入通道。 */
-    es8388_mic_gain(7);                         /* 使用最大麦克风 PGA 增益。                        这个太高了会放大噪音，我调低了 8-->6 */
+    es8388_mic_gain(8);                         /* 使用最大麦克风 PGA 增益。                        这个太高了会放大噪音，我调低了 8-->8 */
     es8388_alc_ctrl(0, 0, 0);                   /* 打开自动电平控制。                               这个我不懂但是我归零了(3, 4, 4) --> (0, 0, 0) */
     es8388_output_cfg(1, 1);                    /* 打开两个 DAC 输出通道。 */
     es8388_hpvol_set(AUDIO_HEADPHONE_VOLUME);

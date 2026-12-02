@@ -11,6 +11,7 @@
 #include "./APP/audio_storage.h"
 
 #define AUDIO_SESSION_RECORD_BLOCKS_PER_TASK  2U
+#define AUDIO_RECORD_MAX_DURATION_MS          60000U
 
 typedef enum
 {
@@ -26,6 +27,7 @@ static audio_session_state_t s_state;
 static uint8_t s_live_denoise_enabled;
 static uint8_t s_live_voice_effect_enabled;
 static uint8_t s_recording_voice_effect_enabled;
+static uint32_t s_record_start_ms;
 static uint8_t s_playback_file_done;
 static uint8_t s_capture_block[AUDIO_STORAGE_BLOCK_BYTES];
 
@@ -85,6 +87,7 @@ static uint8_t audio_session_start_recording(uint32_t now_ms)
         return 0U;
     }
 
+    s_record_start_ms = now_ms;
     s_state = AUDIO_SESSION_RECORDING;
     audio_status_indicator_set(AUDIO_STATUS_RECORDING, now_ms);
     return 1U;
@@ -129,6 +132,7 @@ void audio_session_init(uint32_t now_ms)
     s_live_denoise_enabled = 1U;
     s_live_voice_effect_enabled = 0U;
     s_recording_voice_effect_enabled = 0U;
+    s_record_start_ms = 0U;
     s_playback_file_done = 0U;
 
     audio_full_duplex_set_realtime_denoise(s_live_denoise_enabled);
@@ -223,6 +227,13 @@ void audio_session_task(uint32_t now_ms)
 
     if (s_state == AUDIO_SESSION_RECORDING)
     {
+        if ((uint32_t)(now_ms - s_record_start_ms)
+            >= AUDIO_RECORD_MAX_DURATION_MS)
+        {
+            audio_session_stop_recording(now_ms);
+            return;
+        }
+
         for (record_blocks = 0U;
              record_blocks < AUDIO_SESSION_RECORD_BLOCKS_PER_TASK;
              record_blocks++)

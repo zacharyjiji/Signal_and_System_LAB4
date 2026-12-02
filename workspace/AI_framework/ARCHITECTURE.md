@@ -44,7 +44,7 @@ AUDIO_RAW/ADVANCED.wav -> FATFS -> 文件播放队列
 -> I2S TX DMA -> ES8388 DAC -> PHONE
 ```
 
-文件播放时关闭实时监听，其余状态保持实时监听。固定滤波模块保留但当前不参与处理链。DS0 为程序心跳，DS1 为录音/处理/错误状态灯。
+文件播放时关闭实时监听，其余状态保持实时监听。固定滤波模块保留但当前不参与处理链。DS0 为程序心跳；DS1 熄灭表示空闲、常亮表示录音、每 120 ms 翻转表示离线处理，错误状态每 1500 ms 翻转一次，完整闪烁周期为 3 秒。
 
 ## 4. 当前分层与依赖方向
 
@@ -157,7 +157,7 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 `audio_control.c/h` 每 10 ms 扫描四个按键，产生短按/长按事件。
 
-`audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。
+`audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。单次录音最长 60 秒，达到上限后复用原有停止录音、排空队列、关闭文件和离线处理流程。
 
 ### 5.6 SD 存储
 
@@ -240,6 +240,7 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - ISR 只负责 PCM 块入队/出队。
 - FATFS 操作在 `main` 循环或独立低优先级处理阶段完成。
 - 录音写入使用固定深度队列；SD 写入失败会退出录音并点亮错误状态。
+- 单次录音达到 60 秒时自动停止并进入离线处理。
 - TX 音频来源由明确的实时监听/文件播放标志选择。
 - 不能在同一个 TX 回调中无规则地混合麦克风数据与文件数据。
 
@@ -371,4 +372,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47136，RO-data=295952，RW-data=64，ZI-data=94336。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47176，RO-data=295952，RW-data=72，ZI-data=94336。
