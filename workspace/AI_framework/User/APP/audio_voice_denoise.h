@@ -16,6 +16,7 @@
 
 #include "arm_math.h"
 
+/* FFT 点数、每次前进的帧数，以及实数 FFT 产生的频点数。 */
 #define AUDIO_DENOISE_FFT_SIZE      512U
 #define AUDIO_DENOISE_HOP_SIZE      256U
 #define AUDIO_DENOISE_BIN_COUNT     (AUDIO_DENOISE_FFT_SIZE / 2U + 1U)
@@ -26,18 +27,18 @@
  */
 typedef struct
 {
-    arm_rfft_fast_instance_f32 fft;
+    arm_rfft_fast_instance_f32 fft;  /* CMSIS-DSP 实数 FFT 实例。 */
 
-    float32_t window[AUDIO_DENOISE_FFT_SIZE];
-    float32_t fft_input[AUDIO_DENOISE_FFT_SIZE];
-    float32_t fft_output[AUDIO_DENOISE_FFT_SIZE];
+    float32_t window[AUDIO_DENOISE_FFT_SIZE];  /* Hann 窗系数。 */
+    float32_t fft_input[AUDIO_DENOISE_FFT_SIZE];  /* FFT 时域输入。 */
+    float32_t fft_output[AUDIO_DENOISE_FFT_SIZE]; /* FFT 频域结果。 */
 
-    float32_t previous_input[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_HOP_SIZE];
-    float32_t overlap_output[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_HOP_SIZE];
+    float32_t previous_input[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_HOP_SIZE];  /* 上一块输入。 */
+    float32_t overlap_output[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_HOP_SIZE]; /* 重叠相加尾部。 */
 
-    float32_t noise_power[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT];
-    float32_t clean_power[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT];
-    float32_t gain_state[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT];
+    float32_t noise_power[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT]; /* 背景噪声估计。 */
+    float32_t clean_power[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT]; /* 估计后语音功率。 */
+    float32_t gain_state[AUDIO_DENOISE_MAX_CHANNELS][AUDIO_DENOISE_BIN_COUNT];  /* 平滑后的频点增益。 */
 
     uint8_t channels;
     uint8_t noise_initialized[AUDIO_DENOISE_MAX_CHANNELS];

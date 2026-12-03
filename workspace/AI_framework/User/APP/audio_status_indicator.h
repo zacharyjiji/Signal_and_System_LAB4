@@ -12,10 +12,10 @@
 
 typedef enum
 {
-    AUDIO_STATUS_IDLE = 0,
-    AUDIO_STATUS_RECORDING,
-    AUDIO_STATUS_PROCESSING,
-    AUDIO_STATUS_ERROR
+    AUDIO_STATUS_IDLE = 0,    /* 空闲，DS1 熄灭。 */
+    AUDIO_STATUS_RECORDING,   /* 正在录音，DS1 常亮。 */
+    AUDIO_STATUS_PROCESSING,  /* 离线处理，DS1 快速闪烁。 */
+    AUDIO_STATUS_ERROR        /* SD/文件错误，DS1 三秒慢闪。 */
 } audio_status_t;
 
 /** @brief 初始化 DS1 为熄灭状态。 */

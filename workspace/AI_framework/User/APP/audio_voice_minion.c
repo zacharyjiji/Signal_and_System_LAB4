@@ -11,6 +11,12 @@
  *   180 Hz 高通 -> 2.5 kHz 峰值提升 -> 8 kHz 低通。
  *
  * 所有状态均为固定大小，不在音频处理路径中申请动态内存。
+ *
+ * PCM：Pulse Code Modulation，脉冲编码调制。
+ * Q15：把约 [-1, 1) 映射到 16 位整数的定点格式。
+ * Q16：低 16 位保存小数部分，用于连续读取环形缓冲。
+ * HPF：High-Pass Filter，高通滤波器。
+ * LPF：Low-Pass Filter，低通滤波器。
  ****************************************************************************************************
  */
 
@@ -32,7 +38,10 @@
 #define AUDIO_MINION_INITIAL_DELAY_B_Q16 \
     ((uint32_t)AUDIO_MINION_INITIAL_DELAY_B_FRAMES << 16U)
 
-/* 4/3 音调比例对应约 +4.98 半音，使用 16.16 定点数逐采样读取。 */
+/*
+ * Q16 读取步长 4/3 => 1.333，对应约 +4.98 半音。
+ * 87381 是 4/3 × 65536 的整数近似值。
+ */
 #define AUDIO_MINION_PITCH_STEP_Q16           87381U
 
 #define AUDIO_MINION_PI                      3.14159265358979323846f
@@ -62,6 +71,7 @@ static void audio_minion_biquad_highpass(audio_voice_minion_biquad_t *section,
                                          float cutoff_hz,
                                          float q)
 {
+    /* RBJ Audio EQ Cookbook 公式：用截止频率和品质因数 Q 计算二阶 IIR 系数。 */
     float omega = 2.0f * AUDIO_MINION_PI * cutoff_hz / sample_rate;
     float cosine = cosf(omega);
     float alpha = sinf(omega) / (2.0f * q);
@@ -84,6 +94,7 @@ static void audio_minion_biquad_peak(audio_voice_minion_biquad_t *section,
                                      float q,
                                      float gain_db)
 {
+    /* 峰值提升增加中高频共鸣，形成更明显的卡通“鼻音”感。 */
     float amplitude = powf(10.0f, gain_db / 40.0f);
     float omega = 2.0f * AUDIO_MINION_PI * center_hz / sample_rate;
     float cosine = cosf(omega);
@@ -106,6 +117,7 @@ static void audio_minion_biquad_lowpass(audio_voice_minion_biquad_t *section,
                                         float cutoff_hz,
                                         float q)
 {
+    /* 低通限制变调插值可能产生的高频颗粒和刺耳成分。 */
     float omega = 2.0f * AUDIO_MINION_PI * cutoff_hz / sample_rate;
     float cosine = cosf(omega);
     float alpha = sinf(omega) / (2.0f * q);
@@ -126,6 +138,7 @@ static void audio_minion_biquad_lowpass(audio_voice_minion_biquad_t *section,
 static float audio_minion_biquad_process(audio_voice_minion_biquad_t *section,
                                          float input)
 {
+    /* 转置直接 II 型结构，仅保存两个历史状态，适合逐采样实时处理。 */
     float output = section->b0 * input + section->z1;
 
     section->z1 = section->b1 * input - section->a1 * output + section->z2;
@@ -138,6 +151,7 @@ static float audio_minion_biquad_process(audio_voice_minion_biquad_t *section,
  */
 static void audio_minion_make_envelope(int16_t *envelope)
 {
+    /* 预先生成 Hann 窗表，运行时不调用耗时的 cosf()。 */
     uint32_t sample;
 
     for (sample = 0U; sample < AUDIO_MINION_GRAIN_FRAMES; sample++)
@@ -157,6 +171,7 @@ static void audio_minion_make_envelope(int16_t *envelope)
 static uint32_t audio_minion_delay_position(uint32_t write_index,
                                             uint32_t delay_q16)
 {
+    /* 从当前写位置向后回退指定 Q16 延迟，并处理环形回绕。 */
     uint32_t write_q16 = write_index << 16U;
 
     if (write_q16 >= delay_q16)
@@ -173,6 +188,7 @@ static uint32_t audio_minion_delay_position(uint32_t write_index,
 static int16_t audio_minion_read_interpolated(const int16_t *ring,
                                               uint32_t position_q16)
 {
+    /* 读取头通常位于两个整数采样之间，使用线性插值估计连续值。 */
     uint32_t index = position_q16 >> 16U;
     uint32_t fraction = position_q16 & 0xFFFFU;
     uint32_t next_index =
@@ -189,6 +205,7 @@ static int16_t audio_minion_read_interpolated(const int16_t *ring,
  */
 static int16_t audio_minion_float_to_pcm(float sample)
 {
+    /* 将滤波结果四舍五入并限制到 16 位有符号 PCM 范围。 */
     sample += (sample >= 0.0f) ? 0.5f : -0.5f;
 
     if (sample > 32767.0f)
@@ -214,6 +231,7 @@ void audio_voice_minion_init(audio_voice_minion_t *effect,
         (channels > AUDIO_VOICE_MINION_MAX_CHANNELS)
         ? AUDIO_VOICE_MINION_MAX_CHANNELS : channels;
     effect->pitch_step_q16 = AUDIO_MINION_PITCH_STEP_Q16;
+    /* 三角函数和滤波系数只在初始化时计算，实时路径只执行查表和乘加。 */
     audio_minion_make_envelope(effect->envelope);
 
     for (channel = 0U; channel < effect->channels; channel++)
@@ -244,6 +262,7 @@ void audio_voice_minion_reset(audio_voice_minion_t *effect)
     uint8_t channel;
     uint8_t stage;
 
+    /* 清空历史 PCM，防止重新启用效果时读到上一次运行留下的数据。 */
     memset(effect->ring, 0, sizeof(effect->ring));
     effect->write_index = 0U;
     effect->grain_phase = 0U;
@@ -277,6 +296,7 @@ void audio_voice_minion_process(audio_voice_minion_t *effect,
         return;
     }
 
+    /* 逐帧处理：写入当前历史，再从两个读取头合成变调结果。 */
     for (frame = 0U; frame < frame_count; frame++)
     {
         uint16_t envelope_a;
@@ -299,6 +319,10 @@ void audio_voice_minion_process(audio_voice_minion_t *effect,
          * 读取头在自己的窗口边界静默重置。两个窗口相差半周期，
          * 因而一个读取头跳回时，另一个仍以接近满幅输出。
          */
+        /*
+         * 读取头在自己的窗口边界静默重置。两个重置点相差半周期，
+         * 因而一个读取头跳回时，另一个仍在输出，不会产生空白。
+         */
         if (effect->grain_phase == 0U)
         {
             effect->read_a_q16 = audio_minion_delay_position(
@@ -318,6 +342,7 @@ void audio_voice_minion_process(audio_voice_minion_t *effect,
             % AUDIO_MINION_GRAIN_FRAMES;
         envelope_b = (uint16_t)effect->envelope[envelope_index_b];
 
+        /* 两个读取头按互补 Hann 包络混合，再执行三级滤波。 */
         for (channel = 0U; channel < channels; channel++)
         {
             uint32_t output_index = frame * channels + channel;

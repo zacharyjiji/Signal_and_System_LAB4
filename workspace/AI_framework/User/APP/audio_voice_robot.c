@@ -9,6 +9,8 @@
  *   output = dry * (1 - mix) + wet * mix
  *
  * 这里使用 64 点 Q15 正弦表和整数运算，避免逐采样调用浮点三角函数。
+ * dry：未处理原声；wet：经过效果处理的声音；Q15：[-1, 1) 的 16 位定点数。
+ * 注意：该算法仅保留用于对照，当前活动管线已改用小黄人变声。
  ****************************************************************************************************
  */
 
@@ -40,6 +42,7 @@ static const int16_t s_robot_sine_q15[ROBOT_TABLE_SIZE] =
  */
 void audio_voice_robot_init(audio_voice_robot_t *effect, uint32_t sample_rate)
 {
+    /* 把调制频率换算为每个采样点增加的 32 位相位步长。 */
     effect->phase = 0U;
     effect->phase_increment =
         (uint32_t)(((uint64_t)ROBOT_MODULATION_HZ << 32U) / sample_rate);
@@ -62,6 +65,7 @@ void audio_voice_robot_process(audio_voice_robot_t *effect,
     uint32_t frame;
     uint8_t channel;
 
+    /* 逐采样计算低频调制值，再与原声按比例混合。 */
     for (frame = 0U; frame < frame_count; frame++)
     {
         uint32_t table_index = effect->phase >> ROBOT_TABLE_SHIFT;

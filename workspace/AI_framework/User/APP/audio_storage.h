@@ -35,28 +35,28 @@ typedef enum
 
 typedef struct
 {
-    FATFS fs;
-    FIL record_file;
-    FIL process_input;
-    FIL process_output;
-    FIL playback_file;
-    audio_pipeline_t offline_pipeline;
+    FATFS fs;                         /* 已挂载的 FatFs 卷对象。 */
+    FIL record_file;                  /* 原始录音临时文件。 */
+    FIL process_input;                /* 离线处理输入 RAW 文件。 */
+    FIL process_output;               /* 离线处理输出 ADVANCED 文件。 */
+    FIL playback_file;                /* 当前播放文件。 */
+    audio_pipeline_t offline_pipeline; /* 离线降噪和可选变声状态。 */
 
-    uint8_t process_input_block[AUDIO_STORAGE_BLOCK_BYTES];
-    uint8_t process_output_block[AUDIO_STORAGE_BLOCK_BYTES];
-    uint8_t pending_output[AUDIO_STORAGE_BLOCK_BYTES];
-    uint32_t record_data_bytes;
-    uint32_t processed_data_bytes;
-    uint32_t playback_remaining;
+    uint8_t process_input_block[AUDIO_STORAGE_BLOCK_BYTES];  /* 离线输入缓存。 */
+    uint8_t process_output_block[AUDIO_STORAGE_BLOCK_BYTES]; /* 离线输出缓存。 */
+    uint8_t pending_output[AUDIO_STORAGE_BLOCK_BYTES];       /* 待写重叠块。 */
+    uint32_t record_data_bytes;       /* 原始 PCM 已写字节数。 */
+    uint32_t processed_data_bytes;    /* 处理后 PCM 已写字节数。 */
+    uint32_t playback_remaining;      /* 文件剩余 PCM 字节数。 */
 
-    uint8_t sd_ready;
-    uint8_t recording;
-    uint8_t processing;
-    uint8_t pending_output_valid;
-    uint8_t first_process_output;
-    uint8_t playback_active;
-    uint8_t raw_exists;
-    uint8_t advanced_exists;
+    uint8_t sd_ready;                 /* SD 卡挂载成功标志。 */
+    uint8_t recording;                /* 原始文件正在写入。 */
+    uint8_t processing;                /* 离线处理进行中。 */
+    uint8_t pending_output_valid;      /* pending_output 含有效块。 */
+    uint8_t first_process_output;      /* 丢弃降噪器第一块启动延迟。 */
+    uint8_t playback_active;           /* 文件读取流已打开。 */
+    uint8_t raw_exists;                /* RAW 正式文件存在。 */
+    uint8_t advanced_exists;           /* ADVANCED 正式文件存在。 */
 } audio_storage_t;
 
 /** @brief 挂载 SD 卡，清理临时文件并读取正式录音是否存在。 */
@@ -75,9 +75,10 @@ uint8_t audio_storage_exists(audio_storage_t *storage,
 /** @brief 创建原始录音临时 WAV 文件并写入占位头。 */
 uint8_t audio_storage_record_start(audio_storage_t *storage);
 
-/** @brief 向原始录音临时文件追加一块 PCM。 */
+/** @brief 向原始录音临时文件追加指定字节数的 PCM。 */
 uint8_t audio_storage_record_write(audio_storage_t *storage,
-                                   const uint8_t *block);
+                                   const uint8_t *block,
+                                   uint32_t block_bytes);
 
 /** @brief 修正 WAV 头并关闭原始录音临时文件。 */
 uint8_t audio_storage_record_stop(audio_storage_t *storage);

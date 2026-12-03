@@ -19,6 +19,12 @@
  * V1.0 20211105
  * 第一次发布
  *
+ * 数据通路：
+ *   FatFs -> diskio 适配层 -> sd_read_disk/sd_write_disk
+ *   -> HAL SDIO 阻塞轮询 -> SD 卡。
+ * SDIO：Secure Digital Input/Output，SD 卡主机接口。
+ * LBA：Logical Block Address，逻辑扇区地址。
+ *
  ****************************************************************************************************
  */
 
@@ -143,27 +149,19 @@ uint8_t sd_read_disk(uint8_t *pbuf, uint32_t saddr, uint32_t cnt)
     uint8_t sta = HAL_OK;
     uint32_t timeout = SD_TIMEOUT;
     long long lsector = saddr;
-    uint32_t primask = __get_PRIMASK();
     
-    /*
-     * 本工程的 SDIO 驱动采用阻塞轮询。原厂驱动要求读操作期间不被中断打断，
-     * 否则部分卡会出现数据或文件系统元数据写入异常。这里保存并恢复调用前的
-     * PRIMASK，避免破坏其他代码现有的中断状态。
-     */
-    __disable_irq();
+    __disable_irq();                                                                       /* 关闭总中断(POLLING模式,严禁中断打断SDIO读写操作!!!) */
     sta = HAL_SD_ReadBlocks(&g_sdcard_handler, (uint8_t *)pbuf, lsector, cnt, SD_TIMEOUT); /* 多个sector的读操作 */
 
-    /* 超时后必须退出等待，避免录音主循环因坏卡或通信异常永久阻塞。 */
-    while ((get_sd_card_state() != SD_TRANSFER_OK) && (timeout > 0U))
+    /* 等待SD卡读完 */
+    while (get_sd_card_state() != SD_TRANSFER_OK)
     {
-        timeout--;
+        if (timeout-- == 0)
+        {
+            sta = SD_TRANSFER_BUSY;
+        }
     }
-
-    if (get_sd_card_state() != SD_TRANSFER_OK)
-    {
-        sta = SD_TRANSFER_BUSY;
-    }
-    __set_PRIMASK(primask);
+    __enable_irq(); /* 开启总中断 */
     
     return sta;
 }
@@ -180,26 +178,19 @@ uint8_t sd_write_disk(uint8_t *pbuf, uint32_t saddr, uint32_t cnt)
     uint8_t sta = HAL_OK;
     uint32_t timeout = SD_TIMEOUT;
     long long lsector = saddr;
-    uint32_t primask = __get_PRIMASK();
     
-    /*
-     * 写操作比读操作更容易暴露 SDIO 轮询被中断打断的问题。必须覆盖 HAL 写块、
-     * 等待卡恢复 TRANSFER 状态和错误返回的完整过程，返回前恢复原中断状态。
-     */
-    __disable_irq();
+    __disable_irq();                                                                        /* 关闭总中断(POLLING模式,严禁中断打断SDIO读写操作!!!) */
     sta = HAL_SD_WriteBlocks(&g_sdcard_handler, (uint8_t *)pbuf, lsector, cnt, SD_TIMEOUT); /* 多个sector的写操作 */
 
-    /* 超时后必须退出等待，避免录音主循环因坏卡或通信异常永久阻塞。 */
-    while ((get_sd_card_state() != SD_TRANSFER_OK) && (timeout > 0U))
+    /* 等待SD卡写完 */
+    while (get_sd_card_state() != SD_TRANSFER_OK)
     {
-        timeout--;
+        if (timeout-- == 0)
+        {
+            sta = SD_TRANSFER_BUSY;
+        }
     }
-
-    if (get_sd_card_state() != SD_TRANSFER_OK)
-    {
-        sta = SD_TRANSFER_BUSY;
-    }
-    __set_PRIMASK(primask);
+    __enable_irq();     /* 开启总中断 */
     
     return sta;
 }

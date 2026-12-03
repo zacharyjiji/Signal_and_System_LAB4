@@ -5,6 +5,8 @@
  *
  * @details
  * 每 10 ms 左右调用一次 audio_control_scan()。扫描过程不阻塞，不包含 delay_ms()。
+ * 物理按键分配为：KEY0 右下、KEY1 下中、KEY2 左下、WK_UP 上方。
+ * 短按在松手后产生一次事件；按住达到 800 ms 时产生一次长按事件。
  ****************************************************************************************************
  */
 
@@ -27,6 +29,7 @@ static audio_control_key_t s_keys[AUDIO_CONTROL_KEY_COUNT];
 
 static uint8_t audio_control_key_down(uint8_t index)
 {
+    /* 板载 KEY0~KEY2 低电平有效，WK_UP 高电平有效。 */
     switch (index)
     {
         case 0U: return (KEY0 == 0) ? 1U : 0U;
@@ -44,6 +47,7 @@ static audio_control_event_t audio_control_scan_key(uint8_t index,
 
     if (down != key->last_sample)
     {
+        /* 检测到电平变化，重新累计去抖次数。 */
         key->last_sample = down;
         key->stable_count = 0U;
         return AUDIO_CONTROL_EVENT_NONE;
@@ -57,6 +61,7 @@ static audio_control_event_t audio_control_scan_key(uint8_t index,
     if ((key->stable_count >= AUDIO_CONTROL_DEBOUNCE_SAMPLES)
         && (key->stable_down != down))
     {
+        /* 连续采样一致后才确认按下或松开，避免机械抖动重复上报。 */
         key->stable_down = down;
 
         if (down)
@@ -86,6 +91,7 @@ static audio_control_event_t audio_control_scan_key(uint8_t index,
         && ((uint32_t)(now_ms - key->press_tick)
             >= AUDIO_CONTROL_LONG_PRESS_MS))
     {
+        /* 长按事件只在阈值到达时上报一次。 */
         key->long_reported = 1U;
 
         if (index == 2U)

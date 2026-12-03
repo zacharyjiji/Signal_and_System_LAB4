@@ -21,28 +21,31 @@
  */
 typedef struct
 {
-    float b0;
+    float b0;  /* 二阶滤波器前馈系数。 */
     float b1;
     float b2;
-    float a1;
+    float a1;  /* 二阶滤波器反馈系数。 */
     float a2;
-    float z1;
-    float z2;
+    float z1;  /* 历史状态 1。 */
+    float z2;  /* 历史状态 2。 */
 } audio_voice_minion_biquad_t;
 
+/**
+ * @brief  双读头变调器及三级滤波器的固定内存状态。
+ */
 typedef struct
 {
-    int16_t ring[AUDIO_VOICE_MINION_MAX_CHANNELS][2048];
-    int16_t envelope[768];
-    uint32_t write_index;
-    uint32_t read_a_q16;
-    uint32_t read_b_q16;
-    uint32_t grain_phase;
-    uint32_t pitch_step_q16;
-    uint8_t channels;
+    int16_t ring[AUDIO_VOICE_MINION_MAX_CHANNELS][2048]; /* 每声道历史 PCM。 */
+    int16_t envelope[768];                               /* Hann 交叉淡化窗。 */
+    uint32_t write_index;                                /* 环形缓冲写入位置。 */
+    uint32_t read_a_q16;                                 /* 读取头 A 的 Q16 位置。 */
+    uint32_t read_b_q16;                                 /* 读取头 B 的 Q16 位置。 */
+    uint32_t grain_phase;                                /* 当前颗粒相位。 */
+    uint32_t pitch_step_q16;                             /* 每输出采样的读取步长。 */
+    uint8_t channels;                                    /* 实际声道数。 */
     audio_voice_minion_biquad_t
         filters[AUDIO_VOICE_MINION_MAX_CHANNELS]
-               [AUDIO_VOICE_MINION_FILTER_STAGE_COUNT];
+               [AUDIO_VOICE_MINION_FILTER_STAGE_COUNT]; /* 每声道三级滤波器。 */
 } audio_voice_minion_t;
 
 /**
