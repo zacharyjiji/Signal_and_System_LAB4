@@ -15,11 +15,11 @@
 
 typedef struct
 {
-    uint32_t phase;
-    uint32_t phase_increment;
-    uint32_t remaining_frames;
-    uint32_t duration_frames;
-    volatile uint8_t pending;
+    uint32_t phase;              /* 32 位环形相位，高 6 位选择正弦表。 */
+    uint32_t phase_increment;    /* 每个采样点增加的相位。 */
+    uint32_t remaining_frames;   /* 剩余输出帧数。 */
+    uint32_t duration_frames;    /* 提示音总持续帧数。 */
+    volatile uint8_t pending;    /* 主循环请求，TX 中断消费。 */
 } audio_prompt_tone_t;
 
 /** @brief 初始化提示音频率、相位和持续时间。 */

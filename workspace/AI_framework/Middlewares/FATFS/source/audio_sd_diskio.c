@@ -5,6 +5,9 @@
  *
  * @details
  * 只使用 SD 卡卷 0，不编译外部 NOR Flash 文件系统、USMART 或调试串口依赖。
+ * SDIO：Secure Digital Input/Output，SD 卡主机接口。
+ * LBA：Logical Block Address，逻辑扇区地址。
+ * FATFS 通过本文件的 disk_read/disk_write 访问物理 SD 卡。
  ****************************************************************************************************
  */
 
@@ -16,11 +19,13 @@
 
 DSTATUS disk_status(BYTE pdrv)
 {
+    /* 当前工程只提供一个 SD 卡物理驱动器。 */
     return (pdrv == AUDIO_SD_DRIVE) ? 0U : STA_NOINIT;
 }
 
 DSTATUS disk_initialize(BYTE pdrv)
 {
+    /* FatFs 挂载时调用，实际初始化 SDIO 卡和四线总线。 */
     if (pdrv != AUDIO_SD_DRIVE)
     {
         return STA_NOINIT;
@@ -34,6 +39,7 @@ DRESULT disk_read(BYTE pdrv,
                   DWORD sector,
                   UINT count)
 {
+    /* 把 FatFs 的扇区读请求转交给 BSP 层 SDIO 驱动。 */
     if ((pdrv != AUDIO_SD_DRIVE) || (buff == 0) || (count == 0U))
     {
         return RES_PARERR;
@@ -48,6 +54,7 @@ DRESULT disk_write(BYTE pdrv,
                    DWORD sector,
                    UINT count)
 {
+    /* 把 PCM/WAV 元数据写入请求转交给 BSP 层 SDIO 驱动。 */
     if ((pdrv != AUDIO_SD_DRIVE) || (buff == 0) || (count == 0U))
     {
         return RES_PARERR;
@@ -59,6 +66,7 @@ DRESULT disk_write(BYTE pdrv,
 
 DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 {
+    /* 向 FatFs 提供扇区大小、容量和同步命令。 */
     if (pdrv != AUDIO_SD_DRIVE)
     {
         return RES_PARERR;
@@ -88,5 +96,6 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 
 DWORD get_fattime(void)
 {
+    /* 当前板级未提供有效 RTC 时间，因此文件时间戳固定为零。 */
     return 0U;
 }

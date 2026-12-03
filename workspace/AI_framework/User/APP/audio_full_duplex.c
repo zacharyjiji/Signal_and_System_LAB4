@@ -9,6 +9,13 @@
  *   -> I2S2 发送 DMA -> ES8388 DAC -> 耳机。
  *
  * 播放 SD 文件时，发送 DMA 改从文件播放队列取数据，并关闭实时监听。
+ *
+ * 缩写说明：
+ *   ADC：Analog-to-Digital Converter，模数转换器。
+ *   DAC：Digital-to-Analog Converter，数模转换器。
+ *   I2S：Inter-IC Sound，数字音频串行总线。
+ *   DMA：Direct Memory Access，外设直接访问存储器，无需 CPU 逐字节搬运。
+ *   PCM：Pulse Code Modulation，脉冲编码调制，本项目为 16 位有符号采样。
  ****************************************************************************************************
  */
 
@@ -40,7 +47,7 @@
 #define AUDIO_SPEAKER_VOLUME       0U
 
 /**
- * @brief  使用 32 位成员保证字对齐，同时通过 bytes 数组成员方便 DMA 按字节访问。
+ * @brief  一个普通实时音频块，1024 字节，对应 256 帧双声道 PCM。
  */
 typedef union
 {
@@ -49,7 +56,7 @@ typedef union
 } audio_block_t;
 
 /**
- * @brief  RX DMA 使用更大的硬件缓冲，覆盖 SD 阻塞写卡期间无法执行中断的时间。
+ * @brief  RX DMA 硬件缓冲，4096 字节，可覆盖约 23.2 ms 的写卡中断停顿。
  */
 typedef union
 {
@@ -58,7 +65,7 @@ typedef union
 } audio_rx_dma_buffer_t;
 
 /**
- * @brief  录音 FIFO 使用 4096 字节块，降低主循环调用 FATFS 的频率。
+ * @brief  录音 FIFO（First-In First-Out，先进先出队列）元素，大小为 4096 字节。
  */
 typedef union
 {
@@ -86,7 +93,7 @@ static audio_pipeline_t s_pipeline;
 static audio_prompt_tone_t s_prompt_tone;
 
 /**
- * @brief  将一个接收完成的数据块写入单生产者/单消费者队列。
+ * @brief  将实时音频块写入单生产者/单消费者环形队列。
  * @retval 0 表示成功，1 表示队列已满。
  */
 static uint8_t audio_queue_write(const uint8_t *source)
@@ -98,6 +105,7 @@ static uint8_t audio_queue_write(const uint8_t *source)
         return 1U;                              /* 消费者还没有释放队列槽位。 */
     }
 
+    /* 先复制完整数据，再发布新写位置，避免消费者读到半更新块。 */
     memcpy(s_audio_queue[s_queue_write_index].bytes, source, AUDIO_BLOCK_BYTES);
     s_queue_write_index = next_write;           /* 数据复制完成后才发布写位置。 */
     return 0U;
@@ -109,6 +117,7 @@ static uint8_t audio_queue_write(const uint8_t *source)
  */
 static uint8_t audio_queue_read(uint8_t *destination)
 {
+    /* 读位置等于写位置表示队列为空。 */
     if (s_queue_read_index == s_queue_write_index)
     {
         return 1U;
@@ -124,6 +133,7 @@ static uint8_t audio_queue_read(uint8_t *destination)
  */
 static void audio_capture_queue_write(const uint8_t *source)
 {
+    /* 录音队列保存 4096 字节块；队列满时本次数据不会进入文件。 */
     uint8_t next_write =
         (uint8_t)((s_capture_write_index + 1U) % AUDIO_CAPTURE_QUEUE_DEPTH);
 
@@ -176,8 +186,8 @@ static void audio_full_duplex_rx_callback(void)
     }
 
     /*
-     * SDIO 阻塞轮询期间会关闭中断。一次 DMA 完成可能已经包含多个普通音频块，
-     * 因此在这里按固定块拆分，避免大的 DMA 缓冲改变录音 WAV 的块格式。
+     * 4096 字节 DMA 缓冲先拆成 4 个普通实时块。
+     * 实时播放按 1024 字节消费，而录音侧直接保存一个 4096 字节 FIFO 块。
      */
     for (block_index = 0U;
          block_index < AUDIO_RX_DMA_BLOCK_COUNT;
@@ -189,6 +199,7 @@ static void audio_full_duplex_rx_callback(void)
         (void)audio_queue_write(block);
     }
 
+    /* 只有录音会话要求时才复制录音数据，平时仍继续维护实时监听队列。 */
     if (s_capture_enabled)
     {
         audio_capture_queue_write(completed_buffer);
@@ -212,6 +223,7 @@ static void audio_full_duplex_tx_callback(void)
         completed_buffer = s_tx_dma_buffer[1].bytes;
     }
 
+    /* 文件播放优先从播放队列取样；队列暂时为空时输出静音维持 DMA。 */
     if (s_playback_enabled)
     {
         if (audio_playback_queue_read(completed_buffer) != 0U)
@@ -221,6 +233,7 @@ static void audio_full_duplex_tx_callback(void)
     }
     else
     {
+        /* 实时监听时在发送块边界应用按键请求，避免并发修改 DSP 状态。 */
         if (s_pipeline.denoise_enabled != s_requested_denoise)
         {
             audio_pipeline_set_denoise(&s_pipeline, s_requested_denoise);
@@ -233,6 +246,7 @@ static void audio_full_duplex_tx_callback(void)
                 s_requested_voice_effect);
         }
 
+        /* 按“降噪 -> 小黄人变声”的顺序处理，然后送入 TX。 */
         if (audio_queue_read(completed_buffer) == 0U)
         {
             audio_pipeline_process(
@@ -248,6 +262,7 @@ static void audio_full_duplex_tx_callback(void)
         }
     }
 
+    /* 提示音位于所有音源之后，因此不会进入 RX 录音数据。 */
     audio_prompt_tone_process(
         &s_prompt_tone,
         (int16_t *)completed_buffer,
@@ -257,9 +272,11 @@ static void audio_full_duplex_tx_callback(void)
 
 /**
  * @brief  配置 ES8388、I2S 收发 DMA，并启动采集和播放。
+ * @note   收发共享 I2S2 主时钟；RX 和 TX 使用相互独立的双向 DMA 缓冲。
  */
 void audio_full_duplex_init(void)
 {
+    /* 先清零所有缓冲和队列，确保 DMA 与软件队列没有上电随机数据。 */
     memset(s_rx_dma_buffer, 0, sizeof(s_rx_dma_buffer));
     memset(s_tx_dma_buffer, 0, sizeof(s_tx_dma_buffer));
     memset(s_audio_queue, 0, sizeof(s_audio_queue));
@@ -287,6 +304,7 @@ void audio_full_duplex_init(void)
      * ADC 将麦克风信号转换为 PCM，DAC 再将 PCM 转换为模拟音频输出。
      * 参考录音机范例只打开 ADC，全双工模式需要同时打开 ADC 和 DAC。
      */
+    /* 编解码器同时启用麦克风 ADC 和耳机 DAC，形成全双工数据通路。 */
     (void)es8388_init();
     es8388_adda_cfg(1, 1);                      /* 同时打开 DAC 和 ADC。 */
     es8388_input_cfg(0);                        /* 选择麦克风输入通道。 */
@@ -315,6 +333,7 @@ void audio_full_duplex_init(void)
      * I2S 驱动的 DMA 数量参数以半字为单位，而每个队列块按字节定义，
      * 因此收发两个方向都使用 AUDIO_BLOCK_BYTES / 2。
      */
+    /* 收发 DMA 参数以 16 位半字计数，因此字节数需要除以 2。 */
     i2s_tx_dma_init(s_tx_dma_buffer[0].bytes,
                     s_tx_dma_buffer[1].bytes,
                     AUDIO_BLOCK_BYTES / 2U);
@@ -331,11 +350,13 @@ void audio_full_duplex_init(void)
 
 void audio_full_duplex_set_realtime_denoise(uint8_t enabled)
 {
+    /* 主循环只提交请求，真正的 DSP 开关在 TX DMA 回调块边界更新。 */
     s_requested_denoise = enabled ? 1U : 0U;
 }
 
 void audio_full_duplex_set_realtime_voice_effect(uint8_t enabled)
 {
+    /* 与降噪相同，使用请求变量避免主循环和中断同时修改算法状态。 */
     s_requested_voice_effect = enabled ? 1U : 0U;
 }
 
@@ -343,6 +364,7 @@ void audio_full_duplex_capture_start(void)
 {
     uint32_t primask = __get_PRIMASK();
 
+    /* 清空索引时短暂关闭中断，保证 RX 回调不会看到半更新的队列状态。 */
     __disable_irq();
     s_capture_read_index = 0U;
     s_capture_write_index = 0U;
@@ -354,6 +376,7 @@ void audio_full_duplex_capture_stop(void)
 {
     uint32_t primask = __get_PRIMASK();
 
+    /* 停止录音只禁止新增块，队列中已有数据仍供会话层排空。 */
     __disable_irq();
     s_capture_enabled = 0U;
     __set_PRIMASK(primask);
@@ -366,6 +389,7 @@ uint8_t audio_full_duplex_capture_read(uint8_t *block)
         return 0U;
     }
 
+    /* 每次交付一个完整的 4096 字节录音 FIFO 块。 */
     memcpy(block,
            s_capture_queue[s_capture_read_index].bytes,
            AUDIO_CAPTURE_BLOCK_BYTES);
@@ -378,6 +402,7 @@ void audio_full_duplex_playback_start(void)
 {
     uint32_t primask = __get_PRIMASK();
 
+    /* 播放队列已由会话层预填，这里只切换 TX 来源，不能清空索引。 */
     __disable_irq();
     s_playback_enabled = 1U;
     __set_PRIMASK(primask);
@@ -387,6 +412,7 @@ void audio_full_duplex_playback_stop(void)
 {
     uint32_t primask = __get_PRIMASK();
 
+    /* 恢复实时监听时同时清空文件播放和实时积压，避免旧数据延迟播放。 */
     __disable_irq();
     s_playback_enabled = 0U;
     s_playback_read_index = 0U;
@@ -406,6 +432,7 @@ uint8_t audio_full_duplex_playback_write(const uint8_t *block)
         return 0U;
     }
 
+    /* 文件读取线程写入完整 PCM 块，TX 中断随后按 FIFO 顺序取出。 */
     memcpy(s_playback_queue[s_playback_write_index].bytes,
            block,
            AUDIO_BLOCK_BYTES);

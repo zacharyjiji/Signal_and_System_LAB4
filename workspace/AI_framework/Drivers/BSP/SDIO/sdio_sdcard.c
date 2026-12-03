@@ -19,6 +19,12 @@
  * V1.0 20211105
  * 第一次发布
  *
+ * 数据通路：
+ *   FatFs -> diskio 适配层 -> sd_read_disk/sd_write_disk
+ *   -> HAL SDIO 阻塞轮询 -> SD 卡。
+ * SDIO：Secure Digital Input/Output，SD 卡主机接口。
+ * LBA：Logical Block Address，逻辑扇区地址。
+ *
  ****************************************************************************************************
  */
 

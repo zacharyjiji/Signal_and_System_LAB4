@@ -10,6 +10,7 @@
 
 #include "./SYSTEM/sys/sys.h"
 
+/* 录音侧每块 4096 字节；播放队列保存 12 个 1024 字节 PCM 块。 */
 #define AUDIO_CAPTURE_BLOCK_BYTES       4096U
 #define AUDIO_PLAYBACK_QUEUE_DEPTH      12U
 
@@ -26,7 +27,7 @@ void audio_full_duplex_set_realtime_denoise(uint8_t enabled);
 /** @brief 请求切换实时小黄人变声；在下一个发送 DMA 块边界生效。 */
 void audio_full_duplex_set_realtime_voice_effect(uint8_t enabled);
 
-/** @brief 清空录音队列并开始复制原始接收数据。 */
+/** @brief 清空录音队列，并把后续 I2S RX 数据复制到录音 FIFO。 */
 void audio_full_duplex_capture_start(void);
 
 /** @brief 停止继续复制录音数据；队列中已有数据仍可读取。 */

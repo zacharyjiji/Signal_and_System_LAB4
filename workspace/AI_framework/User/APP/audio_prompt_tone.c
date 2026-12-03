@@ -2,6 +2,11 @@
  ****************************************************************************************************
  * @file        audio_prompt_tone.c
  * @brief       非阻塞的 100 ms 耳机提示音。
+ *
+ * @details
+ * 提示音在 TX（Transmit，发送）DMA 回调中叠加，不修改 RX（Receive，
+ * 接收）录音数据。Q15 表示把 [-1, 1) 浮点范围映射到 [-32768, 32767]
+ * 的定点数格式，可避免逐采样三角函数运算。
  ****************************************************************************************************
  */
 
@@ -52,6 +57,7 @@ void audio_prompt_tone_process(audio_prompt_tone_t *tone,
 
     if (tone->pending)
     {
+        /* 新请求覆盖尚未播完的旧提示音，确保按键反馈及时。 */
         tone->pending = 0U;
         tone->phase = 0U;
         tone->remaining_frames = tone->duration_frames;
@@ -59,6 +65,7 @@ void audio_prompt_tone_process(audio_prompt_tone_t *tone,
 
     if (tone->remaining_frames == 0U)
     {
+        /* 没有活动提示音时立即返回，不增加正常音频块的处理负担。 */
         return;
     }
 
@@ -70,11 +77,13 @@ void audio_prompt_tone_process(audio_prompt_tone_t *tone,
         int32_t tone_sample =
             (s_prompt_sine_q15[table_index] * AUDIO_PROMPT_AMPLITUDE_Q15) >> 15;
 
+        /* 同一提示音同时混入左右声道，保持双耳听感一致。 */
         for (channel = 0U; channel < channels; channel++)
         {
             uint32_t index = frame * channels + channel;
             int32_t mixed = (int32_t)block[index] + tone_sample;
 
+            /* PCM 为 16 位有符号数，叠加后必须限制在有效范围。 */
             if (mixed > 32767)
             {
                 mixed = 32767;

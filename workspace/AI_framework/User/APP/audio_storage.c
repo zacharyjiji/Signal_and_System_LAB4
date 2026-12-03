@@ -6,6 +6,11 @@
  * @details
  * 文件操作全部在非中断上下文执行。录音过程中先写入原始临时文件；停止录音后执行离线降噪，
  * 并根据配置决定是否加入小黄人变声，最后生成两个正式文件。
+ *
+ * WAV：Waveform Audio File Format，PCM 音频文件格式。
+ * FatFs：面向嵌入式系统的 FAT/exFAT 文件系统库。
+ * SDIO：Secure Digital Input/Output，SD 卡主机接口。
+ * FIFO：First-In First-Out，先进先出缓冲。
  ****************************************************************************************************
  */
 
@@ -26,12 +31,14 @@
 
 static void audio_storage_put_u16(uint8_t *destination, uint16_t value)
 {
+    /* WAV 按小端字节序保存整数，因此低字节放在前面。 */
     destination[0] = (uint8_t)(value & 0xFFU);
     destination[1] = (uint8_t)((value >> 8) & 0xFFU);
 }
 
 static void audio_storage_put_u32(uint8_t *destination, uint32_t value)
 {
+    /* 依次写入 32 位整数的四个小端字节。 */
     destination[0] = (uint8_t)(value & 0xFFU);
     destination[1] = (uint8_t)((value >> 8) & 0xFFU);
     destination[2] = (uint8_t)((value >> 16) & 0xFFU);
@@ -46,9 +53,11 @@ static void audio_storage_make_wav_header(uint8_t *header, uint32_t data_bytes)
     const uint32_t byte_rate =
         AUDIO_STORAGE_SAMPLE_RATE * (uint32_t)block_align;
 
+    /* RIFF 头描述文件总长度；WAVE 标识 PCM 音频容器。 */
     memcpy(&header[0], "RIFF", 4U);
     audio_storage_put_u32(&header[4], data_bytes + 36U);
     memcpy(&header[8], "WAVE", 4U);
+    /* fmt 块描述 PCM 格式：采样率、位深和声道布局。 */
     memcpy(&header[12], "fmt ", 4U);
     audio_storage_put_u32(&header[16], 16U);
     audio_storage_put_u16(&header[20], 1U);
@@ -57,12 +66,14 @@ static void audio_storage_make_wav_header(uint8_t *header, uint32_t data_bytes)
     audio_storage_put_u32(&header[28], byte_rate);
     audio_storage_put_u16(&header[32], block_align);
     audio_storage_put_u16(&header[34], AUDIO_STORAGE_BITS_PER_SAMPLE);
+    /* data 块记录实际 PCM 字节数，录音结束时再回填。 */
     memcpy(&header[36], "data", 4U);
     audio_storage_put_u32(&header[40], data_bytes);
 }
 
 static uint8_t audio_storage_file_exists(const char *path)
 {
+    /* 只把普通文件视为录音；同名目录不能用于播放。 */
     FILINFO info;
     return (f_stat(path, &info) == FR_OK && (info.fattrib & AM_DIR) == 0U)
          ? 1U : 0U;
@@ -70,6 +81,7 @@ static uint8_t audio_storage_file_exists(const char *path)
 
 static FRESULT audio_storage_replace(const char *temporary, const char *final)
 {
+    /* FatFs 没有统一覆盖重命名接口，因此先删除旧文件再重命名临时文件。 */
     FRESULT result;
 
     if (audio_storage_file_exists(final))
@@ -87,6 +99,7 @@ static FRESULT audio_storage_replace(const char *temporary, const char *final)
 static audio_storage_process_result_t audio_storage_process_fail(
     audio_storage_t *storage)
 {
+    /* 任一文件错误都要关闭两个句柄并清除处理中间状态。 */
     (void)f_close(&storage->process_input);
     (void)f_close(&storage->process_output);
     storage->processing = 0U;
@@ -97,6 +110,7 @@ static audio_storage_process_result_t audio_storage_process_fail(
 
 uint8_t audio_storage_init(audio_storage_t *storage)
 {
+    /* 挂载卷 0；成功后清理上次异常退出遗留的临时文件。 */
     FRESULT result;
 
     memset(storage, 0, sizeof(audio_storage_t));
@@ -155,6 +169,7 @@ uint8_t audio_storage_record_start(audio_storage_t *storage)
         return 0U;
     }
 
+    /* 先创建临时 WAV，等待录音停止后再写入真实 data 长度。 */
     result = f_open(&storage->record_file,
                     AUDIO_RAW_TEMP,
                     FA_CREATE_ALWAYS | FA_WRITE);
@@ -192,6 +207,7 @@ uint8_t audio_storage_record_write(audio_storage_t *storage,
         return 0U;
     }
 
+    /* 4096 字节录音块减少未写盘数据进入 FatFs 缓冲区的次数。 */
     result = f_write(&storage->record_file,
                      block,
                      block_bytes,
@@ -217,6 +233,7 @@ uint8_t audio_storage_record_stop(audio_storage_t *storage)
         return 0U;
     }
 
+    /* 用实际 PCM 字节数生成最终头，然后同步并关闭文件。 */
     audio_storage_make_wav_header(header, storage->record_data_bytes);
     result = f_lseek(&storage->record_file, 0U);
 
@@ -251,6 +268,7 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
         return 0U;
     }
 
+    /* 打开 RAW 临时文件和 ADVANCED 临时文件，准备逐块离线处理。 */
     result = f_open(&storage->process_input, AUDIO_RAW_TEMP, FA_READ);
     if (result != FR_OK)
     {
@@ -312,6 +330,7 @@ audio_storage_process_result_t audio_storage_process_step(
         return AUDIO_STORAGE_PROCESS_ERROR;
     }
 
+    /* 每次读取 1024 字节，送入“降噪 -> 可选变声”算法管线。 */
     result = f_read(&storage->process_input,
                     storage->process_input_block,
                     AUDIO_STORAGE_BLOCK_BYTES,
@@ -330,6 +349,10 @@ audio_storage_process_result_t audio_storage_process_step(
             AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS),
             AUDIO_STORAGE_CHANNELS);
 
+        /*
+         * 频谱降噪需要一块历史数据，因此第一块输出只用于建立重叠状态，
+         * 从第二块开始写入 ADVANCED 文件。
+         */
         if (storage->first_process_output)
         {
             storage->first_process_output = 0U;
@@ -364,6 +387,7 @@ audio_storage_process_result_t audio_storage_process_step(
         return AUDIO_STORAGE_PROCESS_BUSY;
     }
 
+    /* 非整块尾数据不属于本项目固定 16 位双声道格式。 */
     if (bytes_read != 0U)
     {
         return audio_storage_process_fail(storage);
@@ -374,6 +398,7 @@ audio_storage_process_result_t audio_storage_process_step(
         return audio_storage_process_fail(storage);
     }
 
+    /* EOF 后处理一个人工静音块，冲刷降噪器的重叠缓存。 */
     memset(storage->process_input_block, 0, AUDIO_STORAGE_BLOCK_BYTES);
     audio_pipeline_process(
         &storage->offline_pipeline,
@@ -430,6 +455,7 @@ audio_storage_process_result_t audio_storage_process_step(
         return AUDIO_STORAGE_PROCESS_ERROR;
     }
 
+    /* 两个临时文件处理完成后才替换正式文件，减少中途失败暴露。 */
     if ((audio_storage_replace(AUDIO_RAW_TEMP, AUDIO_RAW_FINAL) != FR_OK)
         || (audio_storage_replace(AUDIO_ADVANCED_TEMP,
                                   AUDIO_ADVANCED_FINAL) != FR_OK))
@@ -461,6 +487,7 @@ uint8_t audio_storage_playback_start(audio_storage_t *storage,
     path = (file == AUDIO_STORAGE_FILE_RAW)
          ? AUDIO_RAW_FINAL : AUDIO_ADVANCED_FINAL;
 
+    /* 正式录音都使用固定 44 字节 PCM WAV 头，当前读取从 data 起始处开始。 */
     result = f_open(&storage->playback_file, path, FA_READ);
     if (result != FR_OK)
     {

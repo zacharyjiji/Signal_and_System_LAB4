@@ -21,6 +21,13 @@
  * V1.1 20220116
  * 新增 i2sext_init, i2sext_rx_dma_init, i2s_rec_start和i2s_rec_stop等4个函数
  *
+ * 数据通路：
+ *   I2S2 TX DMA 把内存 PCM 送到 ES8388 DAC；
+ *   I2S2ext RX DMA 把 ES8388 ADC 采样送到内存。
+ * TX/RX 都采用双缓冲，DMA 完成一块时 CPU 可以处理或准备另一块。
+ * I2S：Inter-IC Sound，集成电路音频总线。
+ * DMA：Direct Memory Access，直接存储器访问。
+ *
 ****************************************************************************************************
  */
  
