@@ -50,4 +50,7 @@ uint8_t audio_full_duplex_playback_full(void);
 /** @brief 判断文件播放队列是否为空；返回 1 表示已空。 */
 uint8_t audio_full_duplex_playback_empty(void);
 
+/** @brief 请求一次 100 ms 耳机提示音；在下一个 TX 块边界开始播放。 */
+void audio_full_duplex_prompt_request(void);
+
 #endif

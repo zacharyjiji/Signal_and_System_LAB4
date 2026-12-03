@@ -114,6 +114,7 @@ static uint8_t audio_session_start_playback(audio_storage_file_t file,
     audio_full_duplex_playback_start();
     s_state = state;
     audio_status_indicator_set(AUDIO_STATUS_IDLE, now_ms);
+    audio_full_duplex_prompt_request();
     return 1U;
 }
 
@@ -141,7 +142,7 @@ static uint8_t audio_session_start_recording(uint32_t now_ms)
     return 1U;
 }
 
-static void audio_session_stop_recording(uint32_t now_ms)
+static uint8_t audio_session_stop_recording(uint32_t now_ms)
 {
     uint8_t failed = 0U;
 
@@ -169,11 +170,12 @@ static void audio_session_stop_recording(uint32_t now_ms)
     {
         s_state = AUDIO_SESSION_LIVE;
         audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
-        return;
+        return 0U;
     }
 
     s_state = AUDIO_SESSION_PROCESSING;
     audio_status_indicator_set(AUDIO_STATUS_PROCESSING, now_ms);
+    return 1U;
 }
 
 void audio_session_init(uint32_t now_ms)
@@ -202,6 +204,7 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         s_live_denoise_enabled = !s_live_denoise_enabled;
         audio_full_duplex_set_realtime_denoise(s_live_denoise_enabled);
+        audio_full_duplex_prompt_request();
         return;
     }
 
@@ -210,6 +213,7 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
         s_live_voice_effect_enabled = !s_live_voice_effect_enabled;
         audio_full_duplex_set_realtime_voice_effect(
             s_live_voice_effect_enabled);
+        audio_full_duplex_prompt_request();
         return;
     }
 
@@ -217,11 +221,15 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         if (s_state == AUDIO_SESSION_RECORDING)
         {
-            audio_session_stop_recording(now_ms);
+            if (audio_session_stop_recording(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         else if (s_state == AUDIO_SESSION_PLAY_RAW)
         {
             audio_session_stop_playback(now_ms);
+            audio_full_duplex_prompt_request();
         }
         else if (s_state == AUDIO_SESSION_PLAY_ADVANCED)
         {
@@ -247,7 +255,10 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
     {
         if (s_state == AUDIO_SESSION_LIVE)
         {
-            (void)audio_session_start_recording(now_ms);
+            if (audio_session_start_recording(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
         }
         return;
     }
@@ -257,6 +268,7 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
         if (s_state == AUDIO_SESSION_PLAY_ADVANCED)
         {
             audio_session_stop_playback(now_ms);
+            audio_full_duplex_prompt_request();
         }
         else if (s_state != AUDIO_SESSION_RECORDING
                  && s_state != AUDIO_SESSION_PROCESSING)
@@ -278,7 +290,10 @@ void audio_session_task(uint32_t now_ms)
         if ((uint32_t)(now_ms - s_record_start_ms)
             >= AUDIO_RECORD_MAX_DURATION_MS)
         {
-            audio_session_stop_recording(now_ms);
+            if (audio_session_stop_recording(now_ms))
+            {
+                audio_full_duplex_prompt_request();
+            }
             return;
         }
 
@@ -324,6 +339,7 @@ void audio_session_task(uint32_t now_ms)
         if (s_playback_file_done && audio_full_duplex_playback_empty())
         {
             audio_session_stop_playback(now_ms);
+            audio_full_duplex_prompt_request();
         }
     }
 }

@@ -153,6 +153,8 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 `audio_pipeline.c/h` 只负责按“降噪 -> 小黄人变声”的顺序执行，并保存两个算法开关。变声从关闭切到开启时会重置变调历史，避免使用停用期间的旧采样。
 
+`audio_prompt_tone.c/h` 在 TX 统一出口生成并混合 100 ms、1.5 kHz 提示音。提示音不进入 RX 录音或离线处理文件，只在实时降噪/变声切换成功、录音成功开始或结束、文件播放成功开始或完成时请求。60 秒自动停止只有在文件收尾和离线处理成功启动后才提示。
+
 ### 5.5 按键与会话
 
 `audio_control.c/h` 每 10 ms 扫描四个按键，产生短按/长按事件。
@@ -381,4 +383,4 @@ SDIO 阻塞轮询必须在关中断临界区内完成。单个 RX DMA 缓冲可�
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47240，RO-data=295952，RW-data=72，ZI-data=121984。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47536，RO-data=296080，RW-data=72，ZI-data=122008。

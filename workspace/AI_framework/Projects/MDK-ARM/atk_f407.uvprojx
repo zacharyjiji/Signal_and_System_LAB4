@@ -429,6 +429,11 @@
               <FilePath>..\..\User\APP\audio_pipeline.c</FilePath>
             </File>
             <File>
+              <FileName>audio_prompt_tone.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_prompt_tone.c</FilePath>
+            </File>
+            <File>
               <FileName>audio_session.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_session.c</FilePath>

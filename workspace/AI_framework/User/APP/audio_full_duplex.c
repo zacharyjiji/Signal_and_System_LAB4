@@ -16,6 +16,7 @@
 
 #include "./APP/audio_full_duplex.h"
 #include "./APP/audio_pipeline.h"
+#include "./APP/audio_prompt_tone.h"
 #include "./BSP/ES8388/es8388.h"
 #include "./BSP/I2S/i2s.h"
 
@@ -82,6 +83,7 @@ static volatile uint8_t s_playback_enabled;
 static volatile uint8_t s_requested_denoise;
 static volatile uint8_t s_requested_voice_effect;
 static audio_pipeline_t s_pipeline;
+static audio_prompt_tone_t s_prompt_tone;
 
 /**
  * @brief  将一个接收完成的数据块写入单生产者/单消费者队列。
@@ -216,35 +218,41 @@ static void audio_full_duplex_tx_callback(void)
         {
             memset(completed_buffer, 0, AUDIO_BLOCK_BYTES);
         }
-
-        return;
-    }
-
-    if (s_pipeline.denoise_enabled != s_requested_denoise)
-    {
-        audio_pipeline_set_denoise(&s_pipeline, s_requested_denoise);
-    }
-
-    if (s_pipeline.voice_effect_enabled != s_requested_voice_effect)
-    {
-        audio_pipeline_set_voice_effect(
-            &s_pipeline,
-            s_requested_voice_effect);
-    }
-
-    if (audio_queue_read(completed_buffer) == 0U)
-    {
-        audio_pipeline_process(
-            &s_pipeline,
-            (const int16_t *)completed_buffer,
-            (int16_t *)completed_buffer,
-            AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
-            AUDIO_CHANNEL_COUNT);
     }
     else
     {
-        memset(completed_buffer, 0, AUDIO_BLOCK_BYTES);
+        if (s_pipeline.denoise_enabled != s_requested_denoise)
+        {
+            audio_pipeline_set_denoise(&s_pipeline, s_requested_denoise);
+        }
+
+        if (s_pipeline.voice_effect_enabled != s_requested_voice_effect)
+        {
+            audio_pipeline_set_voice_effect(
+                &s_pipeline,
+                s_requested_voice_effect);
+        }
+
+        if (audio_queue_read(completed_buffer) == 0U)
+        {
+            audio_pipeline_process(
+                &s_pipeline,
+                (const int16_t *)completed_buffer,
+                (int16_t *)completed_buffer,
+                AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
+                AUDIO_CHANNEL_COUNT);
+        }
+        else
+        {
+            memset(completed_buffer, 0, AUDIO_BLOCK_BYTES);
+        }
     }
+
+    audio_prompt_tone_process(
+        &s_prompt_tone,
+        (int16_t *)completed_buffer,
+        AUDIO_BLOCK_BYTES / (sizeof(int16_t) * AUDIO_CHANNEL_COUNT),
+        AUDIO_CHANNEL_COUNT);
 }
 
 /**
@@ -273,6 +281,7 @@ void audio_full_duplex_init(void)
         AUDIO_CHANNEL_COUNT,
         1U,
         0U);
+    audio_prompt_tone_init(&s_prompt_tone, AUDIO_SAMPLE_RATE_HZ);
 
     /*
      * ADC 将麦克风信号转换为 PCM，DAC 再将 PCM 转换为模拟音频输出。
@@ -415,4 +424,9 @@ uint8_t audio_full_duplex_playback_full(void)
 uint8_t audio_full_duplex_playback_empty(void)
 {
     return (s_playback_read_index == s_playback_write_index) ? 1U : 0U;
+}
+
+void audio_full_duplex_prompt_request(void)
+{
+    audio_prompt_tone_request(&s_prompt_tone);
 }
