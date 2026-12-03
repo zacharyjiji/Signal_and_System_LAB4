@@ -75,9 +75,10 @@ uint8_t audio_storage_exists(audio_storage_t *storage,
 /** @brief 创建原始录音临时 WAV 文件并写入占位头。 */
 uint8_t audio_storage_record_start(audio_storage_t *storage);
 
-/** @brief 向原始录音临时文件追加一块 PCM。 */
+/** @brief 向原始录音临时文件追加指定字节数的 PCM。 */
 uint8_t audio_storage_record_write(audio_storage_t *storage,
-                                   const uint8_t *block);
+                                   const uint8_t *block,
+                                   uint32_t block_bytes);
 
 /** @brief 修正 WAV 头并关闭原始录音临时文件。 */
 uint8_t audio_storage_record_stop(audio_storage_t *storage);

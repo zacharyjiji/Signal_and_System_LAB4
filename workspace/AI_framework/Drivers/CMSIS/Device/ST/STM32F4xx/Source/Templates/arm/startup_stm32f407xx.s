@@ -30,7 +30,9 @@
 ;   <o> Stack Size (in Bytes) <0x0-0xFFFFFFFF:8>
 ; </h>
 
-Stack_Size      EQU     0x00000400
+; SDIO/FatFs 调用链的最大静态栈用量已接近 1 KB，中断还会继续压栈。
+; 增加到 2 KB，为此前留出基本安全余量。
+Stack_Size      EQU     0x00000800
 
                 AREA    STACK, NOINIT, READWRITE, ALIGN=3
 Stack_Mem       SPACE   Stack_Size

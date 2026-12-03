@@ -181,7 +181,8 @@ uint8_t audio_storage_record_start(audio_storage_t *storage)
 }
 
 uint8_t audio_storage_record_write(audio_storage_t *storage,
-                                   const uint8_t *block)
+                                   const uint8_t *block,
+                                   uint32_t block_bytes)
 {
     FRESULT result;
     UINT written;
@@ -193,15 +194,15 @@ uint8_t audio_storage_record_write(audio_storage_t *storage,
 
     result = f_write(&storage->record_file,
                      block,
-                     AUDIO_STORAGE_BLOCK_BYTES,
+                     block_bytes,
                      &written);
 
-    if ((result != FR_OK) || (written != AUDIO_STORAGE_BLOCK_BYTES))
+    if ((result != FR_OK) || (written != block_bytes))
     {
         return 0U;
     }
 
-    storage->record_data_bytes += AUDIO_STORAGE_BLOCK_BYTES;
+    storage->record_data_bytes += block_bytes;
     return 1U;
 }
 

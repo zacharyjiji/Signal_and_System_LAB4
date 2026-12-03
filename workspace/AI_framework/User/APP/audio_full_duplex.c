@@ -22,9 +22,16 @@
 /* 音频格式与参考录音机范例保持一致。 */
 #define AUDIO_SAMPLE_RATE_HZ       44100U
 #define AUDIO_BLOCK_BYTES          1024U
-#define AUDIO_QUEUE_DEPTH          3U
-#define AUDIO_CAPTURE_QUEUE_DEPTH  16U
-#define AUDIO_PLAYBACK_QUEUE_DEPTH 8U
+
+/*
+ * 一次 RX DMA 完成交付 4 个普通实时音频块；录音侧使用一个 4096 字节 FIFO
+ * 元素，结构参考录音机例程。队列均保留一个空槽区分满和空。
+ */
+#define AUDIO_QUEUE_DEPTH          8U
+#define AUDIO_RX_DMA_BLOCK_COUNT   4U
+#define AUDIO_RX_DMA_BUFFER_BYTES \
+    (AUDIO_BLOCK_BYTES * AUDIO_RX_DMA_BLOCK_COUNT)
+#define AUDIO_CAPTURE_QUEUE_DEPTH  6U
 #define AUDIO_CHANNEL_COUNT        2U
 
 /* 默认关闭扬声器，因为麦克风直接送到扬声器时容易产生啸叫。 */
@@ -40,10 +47,28 @@ typedef union
     uint8_t bytes[AUDIO_BLOCK_BYTES];
 } audio_block_t;
 
-static audio_block_t s_rx_dma_buffer[2];
+/**
+ * @brief  RX DMA 使用更大的硬件缓冲，覆盖 SD 阻塞写卡期间无法执行中断的时间。
+ */
+typedef union
+{
+    uint32_t align_word;
+    uint8_t bytes[AUDIO_RX_DMA_BUFFER_BYTES];
+} audio_rx_dma_buffer_t;
+
+/**
+ * @brief  录音 FIFO 使用 4096 字节块，降低主循环调用 FATFS 的频率。
+ */
+typedef union
+{
+    uint32_t align_word;
+    uint8_t bytes[AUDIO_CAPTURE_BLOCK_BYTES];
+} audio_capture_block_t;
+
+static audio_rx_dma_buffer_t s_rx_dma_buffer[2];
 static audio_block_t s_tx_dma_buffer[2];
 static audio_block_t s_audio_queue[AUDIO_QUEUE_DEPTH];
-static audio_block_t s_capture_queue[AUDIO_CAPTURE_QUEUE_DEPTH];
+static audio_capture_block_t s_capture_queue[AUDIO_CAPTURE_QUEUE_DEPTH];
 static audio_block_t s_playback_queue[AUDIO_PLAYBACK_QUEUE_DEPTH];
 
 static volatile uint8_t s_queue_read_index;
@@ -107,7 +132,7 @@ static void audio_capture_queue_write(const uint8_t *source)
 
     memcpy(s_capture_queue[s_capture_write_index].bytes,
            source,
-           AUDIO_BLOCK_BYTES);
+           AUDIO_CAPTURE_BLOCK_BYTES);
     s_capture_write_index = next_write;
 }
 
@@ -137,6 +162,7 @@ static uint8_t audio_playback_queue_read(uint8_t *destination)
 static void audio_full_duplex_rx_callback(void)
 {
     const uint8_t *completed_buffer;
+    uint32_t block_index;
 
     if ((I2SEXT_RX_DMASx->CR & (1UL << 19)) != 0U)
     {
@@ -147,7 +173,19 @@ static void audio_full_duplex_rx_callback(void)
         completed_buffer = s_rx_dma_buffer[1].bytes;
     }
 
-    (void)audio_queue_write(completed_buffer);
+    /*
+     * SDIO 阻塞轮询期间会关闭中断。一次 DMA 完成可能已经包含多个普通音频块，
+     * 因此在这里按固定块拆分，避免大的 DMA 缓冲改变录音 WAV 的块格式。
+     */
+    for (block_index = 0U;
+         block_index < AUDIO_RX_DMA_BLOCK_COUNT;
+         block_index++)
+    {
+        const uint8_t *block =
+            completed_buffer + block_index * AUDIO_BLOCK_BYTES;
+
+        (void)audio_queue_write(block);
+    }
 
     if (s_capture_enabled)
     {
@@ -273,7 +311,7 @@ void audio_full_duplex_init(void)
                     AUDIO_BLOCK_BYTES / 2U);
     i2sext_rx_dma_init(s_rx_dma_buffer[0].bytes,
                        s_rx_dma_buffer[1].bytes,
-                       AUDIO_BLOCK_BYTES / 2U);
+                       AUDIO_RX_DMA_BUFFER_BYTES / 2U);
 
     i2s_tx_callback = audio_full_duplex_tx_callback;
     i2s_rx_callback = audio_full_duplex_rx_callback;
@@ -319,7 +357,9 @@ uint8_t audio_full_duplex_capture_read(uint8_t *block)
         return 0U;
     }
 
-    memcpy(block, s_capture_queue[s_capture_read_index].bytes, AUDIO_BLOCK_BYTES);
+    memcpy(block,
+           s_capture_queue[s_capture_read_index].bytes,
+           AUDIO_CAPTURE_BLOCK_BYTES);
     s_capture_read_index =
         (uint8_t)((s_capture_read_index + 1U) % AUDIO_CAPTURE_QUEUE_DEPTH);
     return 1U;
@@ -330,8 +370,6 @@ void audio_full_duplex_playback_start(void)
     uint32_t primask = __get_PRIMASK();
 
     __disable_irq();
-    s_playback_read_index = 0U;
-    s_playback_write_index = 0U;
     s_playback_enabled = 1U;
     __set_PRIMASK(primask);
 }

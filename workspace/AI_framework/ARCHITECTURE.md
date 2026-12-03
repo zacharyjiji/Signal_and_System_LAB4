@@ -180,6 +180,9 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 - ES8388 ADC/DAC 配置
 - I2S 主从模式配置
 - RX/TX DMA 双缓冲
+- RX 使用两个 4096 字节 DMA 缓冲，每个回调拆分为 4 个 1024 字节实时 PCM 块
+- 录音 FIFO 使用 6 个 4096 字节块，主循环每次写一个完整 FIFO 块到 WAV
+- 文件播放队列使用 12 个 1024 字节槽位，切换 TX 来源前预填 8 块
 - 软件队列
 - 实时队列、录音队列和文件播放队列
 - TX 实时监听/文件播放来源选择
@@ -296,6 +299,12 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 若处理时间接近块周期，应将 DSP 移出 ISR，由主循环或任务处理。
 - 若频谱降噪时出现周期性咔哒或声音断裂，优先减少处理声道数、缩短 FFT 或移出 ISR。
 
+### 风险 2.1：SDIO 关中断时间超过 RX DMA 缓冲窗口
+
+SDIO 阻塞轮询必须在关中断临界区内完成。单个 RX DMA 缓冲可覆盖约 23.2 ms 音频，录音 FIFO 另外提供约 116 ms 的软件缓冲；如果一次 SD 卡写操作连续关中断超过 DMA 窗口，第二个 DMA 缓冲仍可能被覆盖，从而再次造成录音缺块和加速。
+
+排查或修复时应优先缩短 SD 写操作、使用 SD DMA，不能只继续增大软件录音队列，因为 DMA 覆盖发生在软件队列之前。
+
 ### 风险 3：指示灯与按键没有统一控制层
 
 直接在各功能模块中调用按键和 LED 会使功能难以组合，也会让音频回调承担界面职责。按钮事件和指示灯状态应由控制/状态层统一管理。
@@ -372,4 +381,4 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47176，RO-data=295952，RW-data=72，ZI-data=94336。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47240，RO-data=295952，RW-data=72，ZI-data=121984。

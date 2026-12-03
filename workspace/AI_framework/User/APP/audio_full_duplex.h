@@ -10,6 +10,9 @@
 
 #include "./SYSTEM/sys/sys.h"
 
+#define AUDIO_CAPTURE_BLOCK_BYTES       4096U
+#define AUDIO_PLAYBACK_QUEUE_DEPTH      12U
+
 /**
  * @brief  启动连续的麦克风采集、小黄人变声和耳机播放。
  * @note   ES8388 的 ADC 和 DAC 会同时打开。采集得到的 PCM 数据块通过小型软件队列
@@ -29,10 +32,10 @@ void audio_full_duplex_capture_start(void);
 /** @brief 停止继续复制录音数据；队列中已有数据仍可读取。 */
 void audio_full_duplex_capture_stop(void);
 
-/** @brief 从录音队列读取一块 1024 字节原始 PCM；返回 1 表示成功。 */
+/** @brief 从录音队列读取一块 4096 字节原始 PCM；返回 1 表示成功。 */
 uint8_t audio_full_duplex_capture_read(uint8_t *block);
 
-/** @brief 清空文件播放队列并切换发送源为 SD 文件。 */
+/** @brief 启动已经预填完成的文件播放队列，并切换 TX 来源。 */
 void audio_full_duplex_playback_start(void);
 
 /** @brief 停止文件播放，清空积压并恢复实时监听源。 */

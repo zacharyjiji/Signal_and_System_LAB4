@@ -10,7 +10,7 @@
 #include "./APP/audio_status_indicator.h"
 #include "./APP/audio_storage.h"
 
-#define AUDIO_SESSION_RECORD_BLOCKS_PER_TASK  2U
+#define AUDIO_PLAYBACK_PRELOAD_BLOCKS         8U
 #define AUDIO_RECORD_MAX_DURATION_MS          60000U
 
 typedef enum
@@ -29,7 +29,7 @@ static uint8_t s_live_voice_effect_enabled;
 static uint8_t s_recording_voice_effect_enabled;
 static uint32_t s_record_start_ms;
 static uint8_t s_playback_file_done;
-static uint8_t s_capture_block[AUDIO_STORAGE_BLOCK_BYTES];
+static uint8_t s_capture_block[AUDIO_CAPTURE_BLOCK_BYTES];
 
 static void audio_session_stop_playback(uint32_t now_ms)
 {
@@ -42,6 +42,42 @@ static void audio_session_stop_playback(uint32_t now_ms)
         s_playback_file_done = 0U;
         audio_status_indicator_set(AUDIO_STATUS_IDLE, now_ms);
     }
+}
+
+/**
+ * @brief  从文件预填播放队列，返回 0 表示读文件失败，返回 1 表示可启动播放。
+ */
+static uint8_t audio_session_fill_playback_queue(uint8_t target_blocks)
+{
+    uint8_t filled_blocks = 0U;
+    audio_storage_play_result_t play_result;
+
+    while ((filled_blocks < target_blocks)
+           && !audio_full_duplex_playback_full()
+           && !s_playback_file_done)
+    {
+        play_result = audio_storage_playback_read(&s_storage,
+                                                  s_capture_block);
+
+        if (play_result == AUDIO_STORAGE_PLAY_BLOCK)
+        {
+            if (!audio_full_duplex_playback_write(s_capture_block))
+            {
+                return 0U;
+            }
+            filled_blocks++;
+        }
+        else if (play_result == AUDIO_STORAGE_PLAY_EOF)
+        {
+            s_playback_file_done = 1U;
+        }
+        else
+        {
+            return 0U;
+        }
+    }
+
+    return 1U;
 }
 
 static uint8_t audio_session_start_playback(audio_storage_file_t file,
@@ -61,9 +97,22 @@ static uint8_t audio_session_start_playback(audio_storage_file_t file,
         return 0U;
     }
 
+    s_playback_file_done = 0U;
+
+    /*
+     * 参考音乐播放器例程，在切换 TX 来源之前预填多个 PCM 块，
+     * 避免第一个 DMA 回调读取空队列而输出静音。
+     */
+    if (!audio_session_fill_playback_queue(AUDIO_PLAYBACK_PRELOAD_BLOCKS))
+    {
+        audio_full_duplex_playback_stop();
+        audio_storage_playback_stop(&s_storage);
+        audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
+        return 0U;
+    }
+
     audio_full_duplex_playback_start();
     s_state = state;
-    s_playback_file_done = 0U;
     audio_status_indicator_set(AUDIO_STATUS_IDLE, now_ms);
     return 1U;
 }
@@ -78,15 +127,14 @@ static uint8_t audio_session_start_recording(uint32_t now_ms)
 
     audio_session_stop_playback(now_ms);
     s_recording_voice_effect_enabled = s_live_voice_effect_enabled;
-    audio_full_duplex_capture_start();
 
     if (!audio_storage_record_start(&s_storage))
     {
-        audio_full_duplex_capture_stop();
         audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
         return 0U;
     }
 
+    audio_full_duplex_capture_start();
     s_record_start_ms = now_ms;
     s_state = AUDIO_SESSION_RECORDING;
     audio_status_indicator_set(AUDIO_STATUS_RECORDING, now_ms);
@@ -101,7 +149,9 @@ static void audio_session_stop_recording(uint32_t now_ms)
 
     while (audio_full_duplex_capture_read(s_capture_block))
     {
-        if (!audio_storage_record_write(&s_storage, s_capture_block))
+        if (!audio_storage_record_write(&s_storage,
+                                        s_capture_block,
+                                        AUDIO_CAPTURE_BLOCK_BYTES))
         {
             failed = 1U;
             break;
@@ -222,8 +272,6 @@ void audio_session_handle_event(audio_control_event_t event, uint32_t now_ms)
 void audio_session_task(uint32_t now_ms)
 {
     audio_storage_process_result_t process_result;
-    audio_storage_play_result_t play_result;
-    uint8_t record_blocks;
 
     if (s_state == AUDIO_SESSION_RECORDING)
     {
@@ -234,22 +282,16 @@ void audio_session_task(uint32_t now_ms)
             return;
         }
 
-        for (record_blocks = 0U;
-             record_blocks < AUDIO_SESSION_RECORD_BLOCKS_PER_TASK;
-             record_blocks++)
+        if (audio_full_duplex_capture_read(s_capture_block))
         {
-            if (!audio_full_duplex_capture_read(s_capture_block))
-            {
-                break;
-            }
-
-            if (!audio_storage_record_write(&s_storage, s_capture_block))
+            if (!audio_storage_record_write(&s_storage,
+                                            s_capture_block,
+                                            AUDIO_CAPTURE_BLOCK_BYTES))
             {
                 audio_full_duplex_capture_stop();
                 (void)audio_storage_record_stop(&s_storage);
                 s_state = AUDIO_SESSION_LIVE;
                 audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
-                break;
             }
         }
     }
@@ -272,28 +314,11 @@ void audio_session_task(uint32_t now_ms)
     else if (s_state == AUDIO_SESSION_PLAY_RAW
              || s_state == AUDIO_SESSION_PLAY_ADVANCED)
     {
-        while (!audio_full_duplex_playback_full() && !s_playback_file_done)
+        if (!audio_session_fill_playback_queue(AUDIO_PLAYBACK_QUEUE_DEPTH))
         {
-            play_result = audio_storage_playback_read(&s_storage,
-                                                      s_capture_block);
-
-            if (play_result == AUDIO_STORAGE_PLAY_BLOCK)
-            {
-                if (!audio_full_duplex_playback_write(s_capture_block))
-                {
-                    s_playback_file_done = 1U;
-                }
-            }
-            else if (play_result == AUDIO_STORAGE_PLAY_EOF)
-            {
-                s_playback_file_done = 1U;
-            }
-            else
-            {
-                audio_session_stop_playback(now_ms);
-                audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
-                return;
-            }
+            audio_session_stop_playback(now_ms);
+            audio_status_indicator_set(AUDIO_STATUS_ERROR, now_ms);
+            return;
         }
 
         if (s_playback_file_done && audio_full_duplex_playback_empty())
