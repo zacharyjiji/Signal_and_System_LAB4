@@ -9,7 +9,7 @@
 #define __AUDIO_STORAGE_H
 
 #include "./FATFS/source/ff.h"
-#include "./APP/audio_pipeline.h"
+#include "./APP/audio_offline_pipeline.h"
 
 #define AUDIO_STORAGE_BLOCK_BYTES       1024U
 
@@ -33,6 +33,12 @@ typedef enum
     AUDIO_STORAGE_PLAY_ERROR
 } audio_storage_play_result_t;
 
+typedef enum
+{
+    AUDIO_STORAGE_PROCESS_ANALYZE = 0, /* 第一遍扫描整段录音并建立噪声模型。 */
+    AUDIO_STORAGE_PROCESS_ENHANCE      /* 第二遍生成高级录音。 */
+} audio_storage_process_phase_t;
+
 typedef struct
 {
     FATFS fs;                         /* 已挂载的 FatFs 卷对象。 */
@@ -40,7 +46,7 @@ typedef struct
     FIL process_input;                /* 离线处理输入 RAW 文件。 */
     FIL process_output;               /* 离线处理输出 ADVANCED 文件。 */
     FIL playback_file;                /* 当前播放文件。 */
-    audio_pipeline_t offline_pipeline; /* 离线降噪和可选变声状态。 */
+    audio_offline_pipeline_t offline_pipeline; /* 离线高级降噪和可选变声状态。 */
 
     uint8_t process_input_block[AUDIO_STORAGE_BLOCK_BYTES];  /* 离线输入缓存。 */
     uint8_t process_output_block[AUDIO_STORAGE_BLOCK_BYTES]; /* 离线输出缓存。 */
@@ -52,6 +58,7 @@ typedef struct
     uint8_t sd_ready;                 /* SD 卡挂载成功标志。 */
     uint8_t recording;                /* 原始文件正在写入。 */
     uint8_t processing;                /* 离线处理进行中。 */
+    audio_storage_process_phase_t process_phase; /* 当前两遍处理阶段。 */
     uint8_t pending_output_valid;      /* pending_output 含有效块。 */
     uint8_t first_process_output;      /* 丢弃降噪器第一块启动延迟。 */
     uint8_t playback_active;           /* 文件读取流已打开。 */
@@ -83,7 +90,7 @@ uint8_t audio_storage_record_write(audio_storage_t *storage,
 /** @brief 修正 WAV 头并关闭原始录音临时文件。 */
 uint8_t audio_storage_record_stop(audio_storage_t *storage);
 
-/** @brief 开始离线处理：降噪恒开，小黄人变声由参数指定。 */
+/** @brief 开始两遍离线处理：高级降噪恒开，小黄人变声由参数指定。 */
 uint8_t audio_storage_process_start(audio_storage_t *storage,
                                     uint8_t apply_voice_effect);
 

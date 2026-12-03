@@ -4,6 +4,8 @@
 
 本文档记录 `AI_framework` 当前代码结构、模块边界、代码风格和扩展规则。后续增加按钮、指示灯、SD 卡录音、回放或其他音频算法时，应继续遵守这些约定，避免功能逐步堆叠到单个文件中。
 
+整体数据通路、函数调用关系、缓冲深度和状态分派图见 `PROJECT_DATA_FLOW_AND_CALL_GRAPH.md`。
+
 当前工程使用 STM32F407ZGT6、Keil MDK、C 语言，音频格式固定为：
 
 - 44.1 kHz
@@ -25,7 +27,7 @@
 | `Projects/MDK-ARM` | Keil 工程配置 |
 | `Output` | 编译和链接生成物，不作为源码维护 |
 
-目前参与编译的板级驱动只有 `LED`、`ES8388`、`IIC`、`I2S`。`KEY`、`SDIO`、`FATFS` 等源码已经存在，但尚不在活动编译路径中。
+当前活动编译路径包含 `LED`、`KEY`、`ES8388`、`IIC`、`I2S`、`SDIO`、CMSIS-DSP 和 FatFs。
 
 ## 3. 当前运行链路
 
@@ -36,8 +38,10 @@
 
 录音：
 I2S RX DMA -> 原始录音队列 -> 主循环 -> FATFS
--> AUDIO_RAW_TMP.wav -> 离线 audio_pipeline
--> AUDIO_ADVANCED_TMP.wav -> 替换两本正式录音
+-> AUDIO_RAW_TMP.wav
+-> 第一遍：离线高级降噪分析整段录音，建立噪声模型
+-> 第二遍：离线高级降噪 -> 可选小黄人变声
+-> AUDIO_ADVANCED_TMP.wav -> 替换两个正式录音
 
 回放：
 AUDIO_RAW/ADVANCED.wav -> FATFS -> 文件播放队列
@@ -53,6 +57,9 @@ main
 -> audio_control
 -> audio_session
    -> audio_storage -> FATFS / SDIO
+      -> audio_offline_pipeline
+         -> audio_voice_denoise_advanced
+         -> audio_voice_minion
    -> audio_status_indicator
    -> audio_full_duplex
       -> audio_pipeline
@@ -126,7 +133,7 @@ void audio_voice_minion_process(audio_voice_minion_t *effect,
 
 原 `audio_voice_robot.c/h` 保留用于算法对照，但活动管线已注释其调用，不再处理音频。
 
-### 5.3 自适应频谱降噪
+### 5.3 实时自适应频谱降噪
 
 ```c
 void audio_voice_denoise_init(audio_voice_denoise_t *denoise,
@@ -149,19 +156,32 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 
 降噪模块依赖 CMSIS-DSP 的 `arm_rfft_fast_f32`，但不依赖硬件 BSP。
 
-### 5.4 实时音频管线
+### 5.4 离线两遍高级降噪
+
+`audio_voice_denoise_advanced.c/h` 只用于离线文件，不进入实时 DMA 中断。处理分为：
+
+1. `audio_voice_denoise_advanced_analysis_start()`
+2. `audio_voice_denoise_advanced_analyze()`：逐块扫描原始录音，建立逐频点噪声最小值模型
+3. `audio_voice_denoise_advanced_analysis_finish()`：冻结噪声模型并清除第一遍时间状态
+4. `audio_voice_denoise_advanced_process()`：第二遍执行语音存在概率、先验信噪比、时频平滑和重叠相加
+
+高级降噪保持 512 点实数 FFT、256 帧跳步和 50% 重叠，但相对实时算法增加了整段录音先验、语音存在概率、更低的增益下限、起音/释放分段平滑和频点邻域平滑。
+
+`audio_offline_pipeline.c/h` 固定执行“高级降噪 -> 可选小黄人变声”，不访问文件系统。`audio_storage` 负责第一遍和第二遍之间的文件重读。
+
+### 5.5 实时音频管线
 
 `audio_pipeline.c/h` 只负责按“降噪 -> 小黄人变声”的顺序执行，并保存两个算法开关。变声从关闭切到开启时会重置变调历史，避免使用停用期间的旧采样。
 
 `audio_prompt_tone.c/h` 在 TX 统一出口生成并混合 100 ms、1.5 kHz 提示音。提示音不进入 RX 录音或离线处理文件，只在实时降噪/变声切换成功、录音成功开始或结束、文件播放成功开始或完成时请求。60 秒自动停止只有在文件收尾和离线处理成功启动后才提示。
 
-### 5.5 按键与会话
+### 5.6 按键与会话
 
 `audio_control.c/h` 每 10 ms 扫描四个按键，产生短按/长按事件。
 
 `audio_session.c/h` 维护实时监听、录音、离线处理、原始播放和高级播放状态，并把按键事件转换为会话操作。单次录音最长 60 秒，达到上限后复用原有停止录音、排空队列、关闭文件和离线处理流程。
 
-### 5.6 SD 存储
+### 5.7 SD 存储
 
 `audio_storage.c/h` 负责：
 
@@ -171,11 +191,12 @@ void audio_voice_denoise_process(audio_voice_denoise_t *denoise,
 - `AUDIO_ADVANCED_TMP.wav`
 - WAV 头生成和修正
 - 分块录制
-- 离线处理
+- 第一遍离线噪声分析
+- 第二遍离线高级降噪和可选变声
 - 文件播放读取
 - SD/FATFS 错误
 
-### 5.7 全双工音频 I/O
+### 5.8 全双工音频 I/O
 
 `audio_full_duplex_init()` 是当前唯一公共入口，内部负责：
 
@@ -255,12 +276,13 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 |---|---|
 | `audio_full_duplex` | I2S/DMA 收发和固定块队列 |
 | `audio_session` | LIVE、RECORD、PLAYBACK 状态和音频源选择 |
+| `audio_offline_pipeline` | 第二遍高级降噪和可选小黄人变声的顺序编排 |
 | `audio_storage` | WAV 文件、FATFS、SD 卡错误处理 |
 
 当前文件语义：
 
 - `AUDIO_RAW.wav` 保存原始 PCM。
-- `AUDIO_ADVANCED.wav` 保存离线降噪后的 PCM，并按录音开始时的小黄人开关状态决定是否加入变声。
+- `AUDIO_ADVANCED.wav` 保存两遍离线高级降噪后的 PCM，并按录音开始时的小黄人开关状态决定是否加入变声。
 - 两个最终文件在同一录音会话成功后一起替换。
 
 ### 6.5 复位按钮
@@ -306,6 +328,10 @@ indicator_set(INDICATOR_EFFECT, BLINK_SLOW);
 SDIO 阻塞轮询必须在关中断临界区内完成。单个 RX DMA 缓冲可覆盖约 23.2 ms 音频，录音 FIFO 另外提供约 116 ms 的软件缓冲；如果一次 SD 卡写操作连续关中断超过 DMA 窗口，第二个 DMA 缓冲仍可能被覆盖，从而再次造成录音缺块和加速。
 
 排查或修复时应优先缩短 SD 写操作、使用 SD DMA，不能只继续增大软件录音队列，因为 DMA 覆盖发生在软件队列之前。
+
+### 风险 2.2：两遍离线处理延长等待时间
+
+高级降噪需要先扫描全部原始录音，再从文件开头执行第二遍增强。处理仍由主循环每次推进一个 1024 字节块，因此不会一次性长时间阻塞实时监听，但完成时间会明显长于原单遍算法。DS1 的 120 ms 翻转会覆盖整个两遍过程。
 
 ### 风险 3：指示灯与按键没有统一控制层
 
@@ -384,4 +410,4 @@ SDIO 阻塞轮询必须在关中断临界区内完成。单个 RX DMA 缓冲可�
 - 已逐文件审查：`User/APP` 全部项目模块、`main.c`、Keil 工程引用、README 和相关 BSP 接口。
 - 已检查但未逐行审查：STM32 HAL、CMSIS、FatFs 官方实现。
 - 生成目录 `Output` 不作为源码审查对象。
-- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=47536，RO-data=296080，RW-data=72，ZI-data=122008。
+- 当前工程最近一次 Keil 编译结果为 0 errors、0 warnings；Code=50984，RO-data=296080，RW-data=72，ZI-data=126128。

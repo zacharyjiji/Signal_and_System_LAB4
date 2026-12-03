@@ -429,6 +429,11 @@
               <FilePath>..\..\User\APP\audio_pipeline.c</FilePath>
             </File>
             <File>
+              <FileName>audio_offline_pipeline.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_offline_pipeline.c</FilePath>
+            </File>
+            <File>
               <FileName>audio_prompt_tone.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_prompt_tone.c</FilePath>
@@ -452,6 +457,11 @@
               <FileName>audio_voice_denoise.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\User\APP\audio_voice_denoise.c</FilePath>
+            </File>
+            <File>
+              <FileName>audio_voice_denoise_advanced.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\APP\audio_voice_denoise_advanced.c</FilePath>
             </File>
             <File>
               <FileName>audio_voice_filter.c</FileName>

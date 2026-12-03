@@ -32,8 +32,9 @@ I2S RX DMA
 
 ```text
 AUDIO_RAW_TMP.wav
--> 逐块读取
--> 自适应频谱降噪
+-> 第一遍：逐块分析并建立逐频点噪声模型
+-> 第二遍：audio_voice_denoise_advanced_process()
+   -> 语音存在概率和 Wiener 类增益
 -> 可选小黄人变声
 -> AUDIO_ADVANCED_TMP.wav
 -> 两个临时文件替换正式文件
@@ -84,6 +85,8 @@ GPIO 电平
 | LPF | Low-Pass Filter | 低通滤波器 |
 | IIR | Infinite Impulse Response | 无限冲激响应滤波器 |
 | OLA | Overlap-Add | 重叠相加 |
+| PSD | Power Spectral Density | 功率谱密度，本项目用于描述逐频点噪声能量 |
+| SPP | Speech Presence Probability | 语音存在概率，用于区分语音和背景噪声 |
 | Q15 | Q15 fixed point | 将约 [-1, 1) 映射为 16 位整数 |
 | Q16 | Q16 fixed point | 低 16 位保存小数部分 |
 | SDIO | Secure Digital Input/Output | SD 卡主机接口 |
@@ -100,6 +103,8 @@ GPIO 电平
 | `audio_full_duplex` | ES8388、I2S、DMA、音频队列和 TX 来源选择 |
 | `audio_pipeline` | 按固定顺序执行降噪和变声 |
 | `audio_voice_denoise` | 自适应频谱降噪 |
+| `audio_offline_pipeline` | 离线高级降噪和可选变声的顺序编排 |
+| `audio_voice_denoise_advanced` | 两遍离线降噪、噪声最低值跟踪、语音存在概率和时频增益平滑 |
 | `audio_voice_minion` | 双读头变调和三级滤波 |
 | `audio_voice_filter` | 固定语音频带滤波，当前未处于活动链 |
 | `audio_voice_robot` | 原机器人变声，仅保留用于对照 |

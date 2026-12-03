@@ -4,8 +4,8 @@
  * @brief       WAV 文件记录、离线处理和播放。
  *
  * @details
- * 文件操作全部在非中断上下文执行。录音过程中先写入原始临时文件；停止录音后执行离线降噪，
- * 并根据配置决定是否加入小黄人变声，最后生成两个正式文件。
+ * 文件操作全部在非中断上下文执行。录音过程中先写入原始临时文件；停止录音后先扫描整段
+ * 录音建立噪声模型，再执行第二遍高级降噪，并根据配置决定是否加入小黄人变声。
  *
  * WAV：Waveform Audio File Format，PCM 音频文件格式。
  * FatFs：面向嵌入式系统的 FAT/exFAT 文件系统库。
@@ -103,6 +103,7 @@ static audio_storage_process_result_t audio_storage_process_fail(
     (void)f_close(&storage->process_input);
     (void)f_close(&storage->process_output);
     storage->processing = 0U;
+    storage->process_phase = AUDIO_STORAGE_PROCESS_ANALYZE;
     storage->pending_output_valid = 0U;
     storage->first_process_output = 0U;
     return AUDIO_STORAGE_PROCESS_ERROR;
@@ -259,8 +260,6 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
                                     uint8_t apply_voice_effect)
 {
     FRESULT result;
-    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
-    UINT written;
 
     if (!storage->sd_ready || storage->processing || storage->recording
         || storage->playback_active)
@@ -268,7 +267,10 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
         return 0U;
     }
 
-    /* 打开 RAW 临时文件和 ADVANCED 临时文件，准备逐块离线处理。 */
+    /*
+     * 第一遍只打开 RAW 临时文件。高级降噪需要先扫描整段录音，
+     * 建立各频点的背景噪声模型，第二遍才创建 ADVANCED 文件。
+     */
     result = f_open(&storage->process_input, AUDIO_RAW_TEMP, FA_READ);
     if (result != FR_OK)
     {
@@ -282,12 +284,56 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
         return 0U;
     }
 
+    audio_offline_pipeline_init(&storage->offline_pipeline,
+                                AUDIO_STORAGE_SAMPLE_RATE,
+                                AUDIO_STORAGE_CHANNELS,
+                                apply_voice_effect);
+    audio_offline_pipeline_analysis_start(&storage->offline_pipeline);
+
+    storage->process_phase = AUDIO_STORAGE_PROCESS_ANALYZE;
+    storage->pending_output_valid = 0U;
+    storage->first_process_output = 1U;
+    storage->processed_data_bytes = 0U;
+    storage->processing = 1U;
+    return 1U;
+}
+
+/**
+ * @brief  第一遍分析结束后重新打开 RAW，并创建第二遍的 ADVANCED 临时文件。
+ * @retval 1 表示已切换到第二遍增强；0 表示文件或算法状态不完整。
+ */
+static uint8_t audio_storage_begin_enhance(audio_storage_t *storage)
+{
+    FRESULT result;
+    uint8_t header[AUDIO_STORAGE_WAV_HEADER_SIZE];
+    UINT written;
+
+    if (!audio_offline_pipeline_analysis_finish(
+            &storage->offline_pipeline))
+    {
+        return 0U;
+    }
+
+    /* 第一遍已经把 RAW 读到文件末尾，第二遍必须重新从头读取 PCM。 */
+    (void)f_close(&storage->process_input);
+    result = f_open(&storage->process_input, AUDIO_RAW_TEMP, FA_READ);
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
+    result = f_lseek(&storage->process_input,
+                     AUDIO_STORAGE_WAV_HEADER_SIZE);
+    if (result != FR_OK)
+    {
+        return 0U;
+    }
+
     result = f_open(&storage->process_output,
                     AUDIO_ADVANCED_TEMP,
                     FA_CREATE_ALWAYS | FA_WRITE);
     if (result != FR_OK)
     {
-        (void)f_close(&storage->process_input);
         return 0U;
     }
 
@@ -296,24 +342,15 @@ uint8_t audio_storage_process_start(audio_storage_t *storage,
                      header,
                      sizeof(header),
                      &written);
-
     if ((result != FR_OK) || (written != sizeof(header)))
     {
-        (void)f_close(&storage->process_input);
-        (void)f_close(&storage->process_output);
         return 0U;
     }
 
-    audio_pipeline_init(&storage->offline_pipeline,
-                        AUDIO_STORAGE_SAMPLE_RATE,
-                        AUDIO_STORAGE_CHANNELS,
-                        1U,
-                        apply_voice_effect);
-
+    storage->process_phase = AUDIO_STORAGE_PROCESS_ENHANCE;
     storage->pending_output_valid = 0U;
     storage->first_process_output = 1U;
     storage->processed_data_bytes = 0U;
-    storage->processing = 1U;
     return 1U;
 }
 
@@ -330,7 +367,41 @@ audio_storage_process_result_t audio_storage_process_step(
         return AUDIO_STORAGE_PROCESS_ERROR;
     }
 
-    /* 每次读取 1024 字节，送入“降噪 -> 可选变声”算法管线。 */
+    /*
+     * 第一遍只分析 PCM，不生成输出。读到文件末尾后冻结噪声模型，
+     * 再切到第二遍增强；两个阶段共用同一个 processing 状态。
+     */
+    if (storage->process_phase == AUDIO_STORAGE_PROCESS_ANALYZE)
+    {
+        result = f_read(&storage->process_input,
+                        storage->process_input_block,
+                        AUDIO_STORAGE_BLOCK_BYTES,
+                        &bytes_read);
+        if (result != FR_OK)
+        {
+            return audio_storage_process_fail(storage);
+        }
+
+        if (bytes_read == AUDIO_STORAGE_BLOCK_BYTES)
+        {
+            audio_offline_pipeline_analyze(
+                &storage->offline_pipeline,
+                (const int16_t *)storage->process_input_block,
+                AUDIO_STORAGE_BLOCK_BYTES /
+                (2U * AUDIO_STORAGE_CHANNELS));
+            return AUDIO_STORAGE_PROCESS_BUSY;
+        }
+
+        if ((bytes_read != 0U) ||
+            !audio_storage_begin_enhance(storage))
+        {
+            return audio_storage_process_fail(storage);
+        }
+
+        return AUDIO_STORAGE_PROCESS_BUSY;
+    }
+
+    /* 第二遍每次读取 1024 字节，送入“高级降噪 -> 可选变声”算法管线。 */
     result = f_read(&storage->process_input,
                     storage->process_input_block,
                     AUDIO_STORAGE_BLOCK_BYTES,
@@ -342,12 +413,11 @@ audio_storage_process_result_t audio_storage_process_step(
 
     if (bytes_read == AUDIO_STORAGE_BLOCK_BYTES)
     {
-        audio_pipeline_process(
+        audio_offline_pipeline_process(
             &storage->offline_pipeline,
             (const int16_t *)storage->process_input_block,
             (int16_t *)storage->process_output_block,
-            AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS),
-            AUDIO_STORAGE_CHANNELS);
+            AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS));
 
         /*
          * 频谱降噪需要一块历史数据，因此第一块输出只用于建立重叠状态，
@@ -400,12 +470,11 @@ audio_storage_process_result_t audio_storage_process_step(
 
     /* EOF 后处理一个人工静音块，冲刷降噪器的重叠缓存。 */
     memset(storage->process_input_block, 0, AUDIO_STORAGE_BLOCK_BYTES);
-    audio_pipeline_process(
+    audio_offline_pipeline_process(
         &storage->offline_pipeline,
         (const int16_t *)storage->process_input_block,
         (int16_t *)storage->process_output_block,
-        AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS),
-        AUDIO_STORAGE_CHANNELS);
+        AUDIO_STORAGE_BLOCK_BYTES / (2U * AUDIO_STORAGE_CHANNELS));
 
     if (storage->pending_output_valid)
     {
