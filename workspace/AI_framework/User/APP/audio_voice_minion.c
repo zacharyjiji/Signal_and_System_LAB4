@@ -28,13 +28,19 @@
 #define AUDIO_MINION_RING_FRAMES             2048U
 #define AUDIO_MINION_GRAIN_FRAMES             768U
 #define AUDIO_MINION_HALF_GRAIN_FRAMES        384U
-#define AUDIO_MINION_MAX_DELAY_FRAMES         768U
+#define AUDIO_MINION_BASE_DELAY_FRAMES         768U
+/* 在基准延迟之前最多再搜索 512 帧，每隔 4 帧比较一个候选位置。 */
+#define AUDIO_MINION_SEARCH_FRAMES            512U
+#define AUDIO_MINION_SEARCH_STRIDE              4U
+#define AUDIO_MINION_MATCH_SAMPLES             16U
+#define AUDIO_MINION_MATCH_STRIDE               4U
+#define AUDIO_MINION_RING_MASK                (AUDIO_MINION_RING_FRAMES - 1U)
 #define AUDIO_MINION_INITIAL_DELAY_B_FRAMES   640U
 
 #define AUDIO_MINION_RING_Q16 \
     ((uint32_t)AUDIO_MINION_RING_FRAMES << 16U)
-#define AUDIO_MINION_MAX_DELAY_Q16 \
-    ((uint32_t)AUDIO_MINION_MAX_DELAY_FRAMES << 16U)
+#define AUDIO_MINION_BASE_DELAY_Q16 \
+    ((uint32_t)AUDIO_MINION_BASE_DELAY_FRAMES << 16U)
 #define AUDIO_MINION_INITIAL_DELAY_B_Q16 \
     ((uint32_t)AUDIO_MINION_INITIAL_DELAY_B_FRAMES << 16U)
 
@@ -183,6 +189,60 @@ static uint32_t audio_minion_delay_position(uint32_t write_index,
 }
 
 /**
+ * @brief  对齐新旧读取头附近的波形，减轻固定拼接点产生的杂音。
+ */
+static uint32_t audio_minion_match_position(const audio_voice_minion_t *effect,
+                                            uint32_t active_q16)
+{
+    uint32_t base = audio_minion_delay_position(effect->write_index,
+                                                AUDIO_MINION_BASE_DELAY_Q16) >> 16U;
+    uint32_t active = active_q16 >> 16U;
+    uint32_t best = base;
+    uint32_t best_error = UINT32_MAX;
+    uint32_t offset;
+
+    /* 两个声道共用拼接位置。误差已超过当前最优值时提前结束比较。 */
+    for (offset = 0U; offset <= AUDIO_MINION_SEARCH_FRAMES;
+         offset += AUDIO_MINION_SEARCH_STRIDE)
+    {
+        uint32_t candidate = (base - offset) & AUDIO_MINION_RING_MASK;
+        uint32_t error = 0U;
+        uint32_t tap;
+
+        for (tap = 0U; tap < AUDIO_MINION_MATCH_SAMPLES; tap++)
+        {
+            uint32_t distance = tap * AUDIO_MINION_MATCH_STRIDE;
+            uint32_t a = (active + distance) & AUDIO_MINION_RING_MASK;
+            uint32_t b = (candidate + distance) & AUDIO_MINION_RING_MASK;
+            uint8_t channel;
+
+            for (channel = 0U; channel < effect->channels; channel++)
+            {
+                int32_t diff = (int32_t)effect->ring[channel][a]
+                             - (int32_t)effect->ring[channel][b];
+                error += (uint32_t)((diff < 0) ? -diff : diff);
+            }
+            if (error >= best_error)
+            {
+                break;
+            }
+        }
+        if (error < best_error)
+        {
+            best_error = error;
+            best = candidate;
+            if (error == 0U)
+            {
+                break;
+            }
+        }
+    }
+
+    /* 保留旧读取头的小数相位，使两段的插值位置一致。 */
+    return (best << 16U) | (active_q16 & 0xFFFFU);
+}
+
+/**
  * @brief  在环形缓冲中按 16.16 位置读取一个线性插值采样。
  */
 static int16_t audio_minion_read_interpolated(const int16_t *ring,
@@ -267,7 +327,7 @@ void audio_voice_minion_reset(audio_voice_minion_t *effect)
     effect->write_index = 0U;
     effect->grain_phase = 0U;
     effect->read_a_q16 =
-        AUDIO_MINION_RING_Q16 - AUDIO_MINION_MAX_DELAY_Q16;
+        AUDIO_MINION_RING_Q16 - AUDIO_MINION_BASE_DELAY_Q16;
     effect->read_b_q16 =
         AUDIO_MINION_RING_Q16 - AUDIO_MINION_INITIAL_DELAY_B_Q16;
 
@@ -325,15 +385,13 @@ void audio_voice_minion_process(audio_voice_minion_t *effect,
          */
         if (effect->grain_phase == 0U)
         {
-            effect->read_a_q16 = audio_minion_delay_position(
-                effect->write_index,
-                AUDIO_MINION_MAX_DELAY_Q16);
+            effect->read_a_q16 = audio_minion_match_position(
+                effect, effect->read_b_q16);
         }
         else if (effect->grain_phase == AUDIO_MINION_HALF_GRAIN_FRAMES)
         {
-            effect->read_b_q16 = audio_minion_delay_position(
-                effect->write_index,
-                AUDIO_MINION_MAX_DELAY_Q16);
+            effect->read_b_q16 = audio_minion_match_position(
+                effect, effect->read_a_q16);
         }
 
         envelope_a = (uint16_t)effect->envelope[effect->grain_phase];
